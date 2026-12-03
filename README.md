@@ -1,35 +1,33 @@
-# Maritalia Digital 360
+# Maritalia Digital — Écosystème Numérique Maritime, Portuaire & Logistique
 
-Plateforme digitale intégrée et dossier de propositions commerciales conçus pour **Maritalia Group SA** (Port Autonome de Dakar — Môle 10, Sénégal).
+Plateforme digitale intégrée conçue pour **Maritalia Group SA** (Port Autonome de Dakar — Môle 10, Sénégal), structurée selon l’ergonomie et l’architecture modulaire **Panorama / Portails Multi-Rôles / Bureau du DG / Chaînage SHA-256 & QR**.
 
-## Modules implémentés
+## Architecture & Parcours
 
-1. **01 • MyMaritalia Portal** : Vitrine corporate bilingue (FR/EN), suivi temps réel (BL / LTA / ORBUS / Escale) et formulaire de cotation rapide (*Smart RFQ*).
-2. **02 • Maritalia E-Escale** : Calcul automatique de PDA selon la jauge brute (GRT), suivi PDA vs Réel (FDA), gestion des débours et *Statement of Facts* (SOF) mobile.
-3. **03 • Maritalia ShipSupply** : Référentiel & devis rapides **IMPA / ISSA**, gestion des stocks (chaîne du froid, DLC, *Bonded Stores*) et signature électronique à bord (*e-BDN*).
-4. **04 • Cockpit Transit, ORBUS & Dégroupage LCL** : Suivi douanier ORBUS/BAD, dégroupage ECU Worldwide, alertes surestaries, avis d’arrivée WhatsApp Business et règlement mobile (Wave / Orange Money).
-5. **05 • Portail QHSE « Triple ISO » & Contrôle Interne DG** : Registre ISO 9001 / 14001 / 45001, circuit d’approbation financière Direction Générale et piste d’audit (*Audit Trail*).
-6. **06 • Maritalia Command Center (BI, Radar AIS & IA)** : Indicateurs Direction Générale, prospection proactive des navires en approche de Dakar (AIS) et Assistant IA connecté aux données opérationnelles.
+* **Panorama d’accueil (`/`)** :
+  * **4 Portes d’entrée** : Espace Clients & Armateurs (`/clients/connexion`), Espace Maritalia Interne (`/interne/connexion`), Portail Public sans compte (`/public`) et Guichet ECU Worldwide / LCL (`/transit/lcl`).
+  * **Double mode d’exploration** : Vue synthétique par **Applications & Modules** (Cœur de métier, IA & Pilotage, Gouvernance Triple ISO) et **Panorama exhaustif des Parcours Métier** par intention d’action.
+* **Espace Interne (`Layout` avec sidebar repliable par groupes, recherche globale & notifications)** :
+  1. **Maritalia E-Escale** : Consignation maritime, calcul automatique de PDA par GRT, rapprochement PDA/FDA, *Statement of Facts* (SOF) mobile et scellement SHA-256 + QR.
+  2. **Maritalia ShipSupply** : Référentiel & devis rapides **IMPA / ISSA**, surveillance chaîne du froid / DLC / *Bonded Stores* au Môle 10 et signature tactile à bord (*e-BDN*).
+  3. **Transit ORBUS & Guichet LCL (ECU Worldwide)** : Suivi douanier ORBUS / BAD électroniques, fret aérien AIBD, corridor Mali, avis d’arrivée WhatsApp Business, alertes surestaries J-1/J-2 et encaissement Wave / Orange Money.
+  4. **Portail QHSE Triple ISO & Contrôle Interne** : Registre ISO 9001 / 14001 / 45001 Offshore-Ready et circuit d’approbation financière DG.
+  5. **Bureau du DG (10 minutes)** : Parapheur mobile préparant chaque matin les décisions critiques (engagements financiers, clôtures FDA, alertes stock/surestaries) avec signature PIN (`482913`) et empreinte QR vérifiable.
+  6. **Radar AIS Dakar, War Room Môle 10, Observatoire Recharts, Simulateur PDA & Maritalia Copilot (IA)** : Cartes Leaflet interactives, graphiques Recharts, journal d’audit chaîné SHA-256, fournisseurs locaux et académie portuaire.
 
 ## Dossier commercial
 
-* [docs/Maritalia_Propositions_Digitales_2026.docx](docs/Maritalia_Propositions_Digitales_2026.docx) — Analyse stratégique du modèle économique, catalogue des 6 solutions, tarification modulaire (CAPEX/OPEX) et guide d’entretien DG.
+* [docs/Maritalia_Propositions_Digitales_2026.docx](docs/Maritalia_Propositions_Digitales_2026.docx) — Analyse stratégique, catalogue des solutions, tarification modulaire (CAPEX/OPEX) et guide d’entretien DG.
 
-## Démarrage rapide
+## Stack & Déploiement (Vercel Ready)
 
-Prérequis : **Node.js 22+** (utilise `node:sqlite` natif, sans compilation C++).
+* **React 19 + TypeScript + Vite 6 + React Router v7 + Zustand (persistance locale)**
+* **Recharts**, **Leaflet / React-Leaflet**, **QRCode**, **SHA-256 natif** et configuration **`vercel.json`** incluse.
 
 ```bash
 npm install
-npm run dev
-```
-
-* Frontend Vite : `http://localhost:5180`
-* API Express + SQLite : `http://localhost:3180`
-
-En mode production :
-
-```bash
+npm run typecheck
+npm run test
 npm run build
-npm start
+npm run dev
 ```

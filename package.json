@@ -1,28 +1,35 @@
 {
-  "name": "maritalia-digital-360",
-  "version": "1.0.0",
+  "name": "maritalia-digital",
   "private": true,
-  "description": "Maritalia Group SA — Plateforme Digitale Intégrée (Portail B2B, Consignation E-Escale, ShipSupply IMPA, Transit ORBUS/ECU, QHSE Triple ISO & Command Center BI/IA)",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "node server/index.js",
-    "dev:web": "vite --port 5180",
+    "dev": "vite --port 5195",
     "build": "vite build",
-    "start": "node server/index.js"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "lucide-react": "^0.475.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.468.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-leaflet": "^5.0.0",
+    "react-router-dom": "^7.1.0",
+    "recharts": "^3.10.1",
+    "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.0.9",
-    "@vitejs/plugin-react": "^4.3.8",
-    "concurrently": "^9.1.2",
-    "tailwindcss": "^4.0.9",
-    "vite": "^6.2.0"
+    "@types/leaflet": "^1.9.14",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "terser": "^5.51.4",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^3.2.7"
   }
 }
