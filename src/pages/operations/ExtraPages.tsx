@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
-import { Store, GraduationCap, Compass, Send, CheckCircle2 } from 'lucide-react'
+import { Store, GraduationCap, Compass, Send, CheckCircle2, Leaf, Download, ThermometerSnowflake } from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Kpi, Badge, Field, Progress, useForm } from '../../components/ui'
 import { MapView, STATUS_COLORS } from '../../components/MapView'
-import { fcfa, today } from '../../lib/format'
+import { downloadCsv, fcfa, today } from '../../lib/format'
+import { computeCarbonFootprint } from '../../lib/innovations'
 
 export function CartePorts() {
   const ports = useStore((s) => s.ports)
@@ -96,9 +97,35 @@ export function Academie() {
 
 export function ClientPortal() {
   const s = useStore()
-  const [refQ, setRefQ] = useState('ECU-DKR-2026-8841')
+  const [refQ, setRefQ] = useState('')
+  const [modeFilter, setModeFilter] = useState<string>('Tous')
   const { v: form, bind, reset } = useForm({ serviceType: 'Shipchandling', port: 'Dakar (Môle 10)', details: '' })
-  const matches = s.transitDossiers.filter((d) => `${d.id} ${d.containerOrLta}`.toLowerCase().includes(refQ.toLowerCase()))
+  const matches = s.transitDossiers.filter((d) => {
+    const okQ = !refQ.trim() || `${d.id} ${d.containerOrLta} ${d.orbusRef} ${d.destination}`.toLowerCase().includes(refQ.toLowerCase())
+    const okMode = modeFilter === 'Tous' || d.mode === modeFilter
+    return okQ && okMode
+  })
+
+  const carbonStats = matches.map((d) => ({ dossier: d, carbon: computeCarbonFootprint(d) }))
+  const totalCo2Kg = carbonStats.reduce((a, b) => a + b.carbon.kgCo2e, 0)
+  const totalSavedVsAir = carbonStats.reduce((a, b) => a + b.carbon.savedVsAirKg, 0)
+
+  const exportCarbon = () => {
+    downloadCsv(
+      'maritalia-passeport-carbone-scope3.csv',
+      carbonStats.map(({ dossier, carbon }) => ({
+        Dossier: dossier.id,
+        Mode: dossier.mode,
+        Origine: dossier.origin,
+        Destination: dossier.destination,
+        eBL: dossier.eblStatus || 'Standard',
+        CO2e_kg: carbon.kgCo2e,
+        Economie_vs_Aerien_kg: carbon.savedVsAirKg,
+        Conforme_CBAM: carbon.cbamReady ? 'OUI' : 'NON'
+      }))
+    )
+    s.setToast('Passeport Carbone Scope 3 (GLEC / CBAM) exporté en CSV !')
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -121,19 +148,48 @@ export function ClientPortal() {
   }
 
   return (
-    <Page title="Espace Client, Armateur & Importateur" subtitle="Suivez vos expéditions ECU Worldwide / ORBUS et demandez une cotation Shipchandling ou Consignation en ligne.">
+    <Page
+      title="Tour de Contrôle Client & Passeport Carbone Scope 3"
+      subtitle="Visibilité multimodale multi-transporteurs (CARGOES Flow / Flexport) : ETA prédictive, télémétrie IoT, DCSA eBL et bilan carbone CBAM/GLEC."
+      actions={
+        <button className="btn btn-sm btn-lagoon" onClick={exportCarbon}>
+          <Download size={14} /> Exporter Passeport Carbone (CSV)
+        </button>
+      }
+    >
+      <div className="grid grid-3 mb">
+        <Kpi label="Expéditions visibles" value={matches.length} hint="Maritime LCL/FCL, AIBD & Mali" color="#0B4F6C" icon={<Compass size={18} />} />
+        <Kpi label="Empreinte Scope 3" value={`${(totalCo2Kg / 1000).toFixed(2)} tCO₂e`} hint="Calcul norme GLEC / seaexplorer" color="#16a34a" icon={<Leaf size={18} />} />
+        <Kpi label="CO₂ évité vs aérien" value={`${(totalSavedVsAir / 1000).toFixed(2)} tCO₂e`} hint="Report modal maritime / corridor" color="#20BF9F" />
+      </div>
+
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
-        <Card title={<><Compass size={16} /> Suivi de mes dossiers BL / LTA</>}>
-          <input className="search mb" style={{ width: '100%' }} value={refQ} onChange={(e) => setRefQ(e.target.value)} placeholder="Rechercher BL, LTA ou conteneur…" />
+        <Card title={<><Compass size={16} /> Control Tower Multimodal (BL / LTA / IoT)</>}>
+          <div className="row mb" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <input className="search" style={{ flex: 1, minWidth: 180 }} value={refQ} onChange={(e) => setRefQ(e.target.value)} placeholder="Rechercher BL, LTA ou conteneur…" />
+            <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)' }}>
+              <option value="Tous">Tous modes</option>
+              <option value="Maritime LCL (ECU)">Maritime LCL (ECU)</option>
+              <option value="Fret Aérien (AIBD)">Fret Aérien (AIBD)</option>
+              <option value="Corridor Mali">Corridor Mali</option>
+            </select>
+          </div>
           <div style={{ display: 'grid', gap: 10 }}>
-            {matches.map((d) => (
+            {carbonStats.map(({ dossier: d, carbon }) => (
               <div key={d.id} className="card" style={{ padding: 14 }}>
                 <div className="row between">
                   <b>{d.id} · {d.orbusRef}</b>
                   <Badge s={d.paymentStatus}>{d.stage}</Badge>
                 </div>
-                <div className="small muted">{d.origin} → {d.destination} · {d.badStatus}</div>
-                <div className="small mt" style={{ color: 'var(--green)' }}><CheckCircle2 size={13} /> Suivi certifié Maritalia Group SA</div>
+                <div className="small muted">{d.mode} · {d.origin} → {d.destination}</div>
+                <div className="row between small mt" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <span style={{ color: 'var(--ocean)' }}>{d.predictiveEta || d.badStatus}</span>
+                  <span className="badge badge-green"><Leaf size={11} /> {carbon.kgCo2e} kg CO₂e</span>
+                </div>
+                <div className="row between small mt" style={{ paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                  <span className="muted"><ThermometerSnowflake size={12} /> IoT : {d.iotTemp || 'Standard'}</span>
+                  <span style={{ color: 'var(--green)' }}><CheckCircle2 size={13} /> {d.eblStatus || 'Certifié'}</span>
+                </div>
               </div>
             ))}
           </div>

@@ -124,6 +124,10 @@ export interface ShipQuote {
   signedBy?: string
   signatureData?: string
   deliveredAt?: string
+  tempDeliveredC?: string
+  sealNumber?: string
+  gpsCoords?: string
+  coldChainOk?: boolean
   hash: string
   lines: ShipQuoteLine[]
 }
@@ -140,10 +144,19 @@ export interface TransitDossier {
   badStatus: 'En attente' | 'BAD Électronique Émis' | 'Enlevé'
   stage: 'Manifesté' | 'En douane ORBUS' | 'BAD Émis' | 'En livraison' | 'Livré'
   demurrageDaysLeft: number
+  demurrageDailyRate?: number
   amountDue: number
   paymentStatus: 'en_attente' | 'payee'
   paymentMethod?: string
   whatsappNotified: boolean
+  eblRef?: string
+  eblStandard?: 'DCSA 3.0'
+  eblStatus?: 'Papier en transit' | 'eBL Émis' | 'eBL Surrendu'
+  predictiveEta?: string
+  iotTemp?: string
+  weightTons?: number
+  distanceKm?: number
+  carbonKg?: number
   hash: string
 }
 
@@ -204,6 +217,7 @@ export interface ParapheurEntry {
 export interface AisVessel {
   id: string
   mmsi: string
+  imo?: string
   vesselName: string
   flag: string
   vesselType: string
@@ -216,6 +230,24 @@ export interface AisVessel {
   opportunityScore: number
   potentialFcfa: number
   outreachStatus: 'a_prospecter' | 'offre_envoyee' | 'actif'
+  darkGaps?: number
+  spoofingRisk?: 'faible' | 'moyen' | 'eleve'
+  stsTransfers?: number
+  flagChanges12m?: number
+  sanctionsListMatch?: boolean
+  kyvDecision?: 'en_attente' | 'approuve' | 'vigilance' | 'bloque'
+  kyvCertificateHash?: string
+}
+
+export interface InboxMessage {
+  id: string
+  channel: 'Email Ops' | 'WhatsApp Armateur' | 'Portail ECU' | 'PDF Scanné'
+  sender: string
+  subject: string
+  receivedAt: string
+  rawBody: string
+  status: 'nouveau' | 'injecte'
+  injectedRef?: string
 }
 
 export interface LocalSupplier {
@@ -383,6 +415,10 @@ export const SHIP_QUOTES: ShipQuote[] = [
     status: 'livre',
     signedBy: 'Capt. Henrik Olsen',
     deliveredAt: '2026-12-02 16:45',
+    tempDeliveredC: '+2.1°C',
+    sealNumber: 'MAR-SL-88412',
+    gpsCoords: '14.6910° N, 17.4250° W',
+    coldChainOk: true,
     hash: hash('SHP-2026-302-SIGNED'),
     lines: [
       { impaCode: '330101', description: 'Gilet de sauvetage SOLAS avec feu flash', qty: 30, unitPrice: 27500, total: 825000 },
@@ -404,9 +440,18 @@ export const TRANSIT_DOSSIERS: TransitDossier[] = [
     badStatus: 'BAD Électronique Émis',
     stage: 'BAD Émis',
     demurrageDaysLeft: 2,
+    demurrageDailyRate: 45000,
     amountDue: 485000,
     paymentStatus: 'en_attente',
     whatsappNotified: true,
+    eblRef: 'DCSA-EBL-ANR-8841',
+    eblStandard: 'DCSA 3.0',
+    eblStatus: 'eBL Surrendu',
+    predictiveEta: '2026-12-03 16:00 (À quai)',
+    iotTemp: '+18.4°C · Choc 0G',
+    weightTons: 3.8,
+    distanceKm: 4650,
+    carbonKg: 283,
     hash: hash('ECU-DKR-2026-8841')
   },
   {
@@ -421,9 +466,18 @@ export const TRANSIT_DOSSIERS: TransitDossier[] = [
     badStatus: 'En attente',
     stage: 'En douane ORBUS',
     demurrageDaysLeft: 1,
+    demurrageDailyRate: 55000,
     amountDue: 320000,
     paymentStatus: 'en_attente',
     whatsappNotified: false,
+    eblRef: 'DCSA-EBL-RTM-8842',
+    eblStandard: 'DCSA 3.0',
+    eblStatus: 'eBL Émis',
+    predictiveEta: '2026-12-03 19:30 (Prédictif +4h)',
+    iotTemp: '+21.0°C · Hum 48%',
+    weightTons: 2.6,
+    distanceKm: 4720,
+    carbonKg: 196,
     hash: hash('ECU-DKR-2026-8842')
   },
   {
@@ -438,10 +492,18 @@ export const TRANSIT_DOSSIERS: TransitDossier[] = [
     badStatus: 'BAD Électronique Émis',
     stage: 'En livraison',
     demurrageDaysLeft: 4,
+    demurrageDailyRate: 70000,
     amountDue: 790000,
     paymentStatus: 'payee',
     paymentMethod: 'Wave',
     whatsappNotified: true,
+    eblRef: 'eAWB-057-88492011',
+    eblStatus: 'eBL Surrendu',
+    predictiveEta: '2026-12-03 11:45 (Sous douane AIBD)',
+    iotTemp: '+3.2°C · Pharma OK',
+    weightTons: 1.2,
+    distanceKm: 4200,
+    carbonKg: 3034,
     hash: hash('MAR-AIR-2026-3109')
   },
   {
@@ -456,10 +518,19 @@ export const TRANSIT_DOSSIERS: TransitDossier[] = [
     badStatus: 'Enlevé',
     stage: 'En livraison',
     demurrageDaysLeft: 6,
+    demurrageDailyRate: 65000,
     amountDue: 1850000,
     paymentStatus: 'payee',
     paymentMethod: 'Virement',
     whatsappNotified: true,
+    eblRef: 'DCSA-EBL-DXB-1120',
+    eblStandard: 'DCSA 3.0',
+    eblStatus: 'eBL Surrendu',
+    predictiveEta: '2026-12-05 09:00 (Corridor Kidira)',
+    iotTemp: '+24.5°C · GPS Actif',
+    weightTons: 18.4,
+    distanceKm: 9800,
+    carbonKg: 7573,
     hash: hash('MAR-SEN-2026-1120')
   }
 ]
@@ -483,10 +554,41 @@ export const DG_APPROVALS: DgApproval[] = [
 ]
 
 export const AIS_VESSELS: AisVessel[] = [
-  { id: 'AIS-1', mmsi: '247119200', vesselName: 'MV Mare Nostrum', flag: 'Italie', vesselType: 'Thonier Congélateur', lat: 14.58, lng: -17.68, distanceNm: 42.5, speedKn: 11.4, etaDakar: '2026-12-03 14:30', opportunityScore: 96, potentialFcfa: 5200000, outreachStatus: 'a_prospecter' },
-  { id: 'AIS-2', mmsi: '224088100', vesselName: 'FV Galerna IV', flag: 'Espagne', vesselType: 'Chalutier Haute Mer', lat: 14.42, lng: -17.85, distanceNm: 68.0, speedKn: 10.2, etaDakar: '2026-12-03 18:15', opportunityScore: 91, potentialFcfa: 4100000, outreachStatus: 'a_prospecter' },
-  { id: 'AIS-3', mmsi: '356890112', vesselName: 'OSV Sangomar Pioneer', flag: 'Panama', vesselType: 'Offshore Support', lat: 14.62, lng: -17.49, distanceNm: 19.2, speedKn: 13.0, etaDakar: '2026-12-03 08:45', assignedAgent: 'Maritalia SA', opportunityScore: 88, potentialFcfa: 9500000, outreachStatus: 'actif' },
-  { id: 'AIS-4', mmsi: '241005400', vesselName: 'MV Aegean Trader', flag: 'Grèce', vesselType: 'Vraquier / General Cargo', lat: 14.15, lng: -18.10, distanceNm: 115.0, speedKn: 12.8, etaDakar: '2026-12-04 06:00', opportunityScore: 84, potentialFcfa: 6800000, outreachStatus: 'offre_envoyee' }
+  { id: 'AIS-1', mmsi: '247119200', imo: '9402190', vesselName: 'MV Mare Nostrum', flag: 'Italie', vesselType: 'Thonier Congélateur', lat: 14.58, lng: -17.68, distanceNm: 42.5, speedKn: 11.4, etaDakar: '2026-12-03 14:30', opportunityScore: 96, potentialFcfa: 5200000, outreachStatus: 'a_prospecter', darkGaps: 0, spoofingRisk: 'faible', stsTransfers: 0, flagChanges12m: 0, sanctionsListMatch: false, kyvDecision: 'approuve', kyvCertificateHash: hash('KYV-MV-MARE-NOSTRUM') },
+  { id: 'AIS-2', mmsi: '224088100', imo: '9287710', vesselName: 'FV Galerna IV', flag: 'Espagne', vesselType: 'Chalutier Haute Mer', lat: 14.42, lng: -17.85, distanceNm: 68.0, speedKn: 10.2, etaDakar: '2026-12-03 18:15', opportunityScore: 91, potentialFcfa: 4100000, outreachStatus: 'a_prospecter', darkGaps: 0, spoofingRisk: 'faible', stsTransfers: 0, flagChanges12m: 0, sanctionsListMatch: false, kyvDecision: 'en_attente' },
+  { id: 'AIS-3', mmsi: '356890112', imo: '9812044', vesselName: 'OSV Sangomar Pioneer', flag: 'Panama', vesselType: 'Offshore Support', lat: 14.62, lng: -17.49, distanceNm: 19.2, speedKn: 13.0, etaDakar: '2026-12-03 08:45', assignedAgent: 'Maritalia SA', opportunityScore: 88, potentialFcfa: 9500000, outreachStatus: 'actif', darkGaps: 0, spoofingRisk: 'faible', stsTransfers: 0, flagChanges12m: 0, sanctionsListMatch: false, kyvDecision: 'approuve', kyvCertificateHash: hash('KYV-OSV-SANGOMAR') },
+  { id: 'AIS-4', mmsi: '241005400', imo: '9331020', vesselName: 'MV Aegean Trader', flag: 'Grèce', vesselType: 'Vraquier / General Cargo', lat: 14.15, lng: -18.10, distanceNm: 115.0, speedKn: 12.8, etaDakar: '2026-12-04 06:00', opportunityScore: 84, potentialFcfa: 6800000, outreachStatus: 'offre_envoyee', darkGaps: 1, spoofingRisk: 'faible', stsTransfers: 0, flagChanges12m: 0, sanctionsListMatch: false, kyvDecision: 'vigilance' },
+  { id: 'AIS-5', mmsi: '636019880', imo: '9210944', vesselName: 'MT Sahel Runner', flag: 'Pavillon de complaisance', vesselType: 'Tanker Soutier', lat: 14.31, lng: -18.22, distanceNm: 98.4, speedKn: 9.6, etaDakar: '2026-12-04 11:00', opportunityScore: 72, potentialFcfa: 7900000, outreachStatus: 'a_prospecter', darkGaps: 3, spoofingRisk: 'eleve', stsTransfers: 2, flagChanges12m: 2, sanctionsListMatch: true, kyvDecision: 'bloque' }
+]
+
+export const MARITIME_INBOX: InboxMessage[] = [
+  {
+    id: 'MSG-IN-901',
+    channel: 'Email Ops',
+    sender: 'master@pescamed.it',
+    subject: 'URGENT RFQ ShipSupply Môle 10 — MV Mare Nostrum',
+    receivedAt: '2026-12-03 07:45',
+    rawBody: 'Bonjour Maritalia, merci de coter d’urgence pour MV Mare Nostrum à Dakar Môle 10 : 001105 x 140 kg viande fraîche, 174101 x 5 fûts SAE 40, 003812 x 250 packs eau.',
+    status: 'nouveau'
+  },
+  {
+    id: 'MSG-IN-902',
+    channel: 'PDF Scanné',
+    sender: 'docs@senegal-distrib.sn',
+    subject: 'BL MSCU7788120 + Facture fournisseur Rotterdam',
+    receivedAt: '2026-12-03 08:10',
+    rawBody: 'Expédition BL MSCU7788120 pour Sénégal Distribution SA depuis Rotterdam vers Dakar PAD. Conteneur 20 pieds pièces industrielles à déclarer ORBUS.',
+    status: 'nouveau'
+  },
+  {
+    id: 'MSG-IN-903',
+    channel: 'WhatsApp Armateur',
+    sender: '+44 20 7946 0192',
+    subject: 'Requête PDA — OSV Deepwater Dakar 4200 GRT',
+    receivedAt: '2026-12-03 08:30',
+    rawBody: 'Hi Maritalia team, please prepare urgent PDA for OSV Deepwater Dakar (4200 GRT) calling Sendou / Dakar Base SSB on 06/12.',
+    status: 'nouveau'
+  }
 ]
 
 export const SUPPLIERS: LocalSupplier[] = [

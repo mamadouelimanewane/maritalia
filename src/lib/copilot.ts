@@ -1,6 +1,7 @@
 import type { useStore } from '../store'
 import type { Role } from '../data/seed'
 import { fcfa } from './format'
+import { auditPortCall, computeCarbonFootprint, computeKyvReport } from './innovations'
 
 export interface CopilotReply {
   text: string
@@ -44,14 +45,57 @@ export function repondre(question: string, s: ReturnType<typeof useStore.getStat
     }
   }
 
-  if (q.includes('escale') || q.includes('navire') || q.includes('fda') || q.includes('pda')) {
+  if (q.includes('kyv') || q.includes('sanction') || q.includes('usd') || q.includes('spoof')) {
+    if (isPublicOrClient) {
+      return {
+        text: 'Le screening KYV est réservé aux équipes conformité & consignation Maritalia.',
+        sources: ['Garde-fou Portail Client']
+      }
+    }
+    const reports = s.aisVessels.map((v) => ({ v, r: computeKyvReport(v) }))
+    const blocked = reports.filter((x) => x.r.decision === 'bloque')
+    return {
+      text:
+        `🛡️ **Screening KYV & Protection Bancaire USD (Windward / PurpleTRAC) :**\n` +
+        `• **${reports.length} navires** analysés sur l'approche Dakar.\n` +
+        `• Navire(s) bloqué(s) : **${blocked.length}** (${blocked.map((b) => `${b.v.vesselName} — Score ${b.r.score}/100`).join(', ') || 'aucun'}).`,
+      sources: ['Radar AIS & KYV Sanctions']
+    }
+  }
+
+  if (q.includes('carbone') || q.includes('co2') || q.includes('scope') || q.includes('cbam')) {
+    const totalKg = s.transitDossiers.reduce((a, d) => a + computeCarbonFootprint(d).kgCo2e, 0)
+    const savedKg = s.transitDossiers.reduce((a, d) => a + computeCarbonFootprint(d).savedVsAirKg, 0)
+    return {
+      text:
+        `🌿 **Passeport Carbone Scope 3 (GLEC / seaexplorer) :**\n` +
+        `• Empreinte cumulée suivie : **${(totalKg / 1000).toFixed(2)} tCO₂e** sur ${s.transitDossiers.length} expéditions.\n` +
+        `• Économie vs fret aérien pur : **${(savedKg / 1000).toFixed(2)} tCO₂e** (exportable CSV CBAM dans l'Espace Client).`,
+      sources: ['Control Tower & Carbone Scope 3']
+    }
+  }
+
+  if (q.includes('inbox') || q.includes('sedna') || q.includes('ebl') || q.includes('dcsa')) {
+    const pendingMail = s.inboxMessages.filter((m) => m.status === 'nouveau').length
+    const surrendered = s.transitDossiers.filter((d) => d.eblStatus === 'eBL Surrendu').length
+    return {
+      text:
+        `⚡ **Automatisation Inbox-to-ERP (SEDNA) & DCSA eBL :**\n` +
+        `• **${pendingMail} message(s)** en attente d'injection 1-clic dans l'ERP.\n` +
+        `• **${surrendered} / ${s.transitDossiers.length} dossiers** déjà surrendus via DCSA eBL (0 attente pli papier).`,
+      sources: ['Cockpit Transit ORBUS & SEDNA']
+    }
+  }
+
+  if (q.includes('escale') || q.includes('navire') || q.includes('fda') || q.includes('pda') || q.includes('harborlab')) {
     const lines = s.portCalls.map((c) => {
       const fda = c.items.reduce((a, b) => a + b.actualAmount, 0)
-      return `• **${c.vesselName}** (${c.id}) — ${c.port} · ${c.status} · **${fcfa(fda)}**`
+      const rep = auditPortCall(c)
+      return `• **${c.vesselName}** (${c.id}) — ${c.port} · **${fcfa(fda)}** · Audit IA : ${rep.disputedCount} écart(s)`
     })
     return {
-      text: `⚓ **Situation des ${s.portCalls.length} escales suivies :**\n${lines.join('\n')}`,
-      sources: ['Module E-Escale (PDA/FDA)']
+      text: `⚓ **Situation & Audit IA HarborLab des ${s.portCalls.length} escales :**\n${lines.join('\n')}`,
+      sources: ['Module E-Escale (PDA/FDA)', 'Audit IA HarborLab']
     }
   }
 

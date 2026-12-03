@@ -3,8 +3,16 @@ import { useStore } from '../store'
 import { decisionsDuJour } from './bureau'
 import { repondre } from './copilot'
 import { fcfa, hash } from './format'
+import {
+  auditPortCall,
+  computeCarbonFootprint,
+  computeJitArrival,
+  computeKyvReport,
+  getImpaRecommendations,
+  parseMaritimeMessage
+} from './innovations'
 
-describe('Maritalia Digital — Moteurs métier', () => {
+describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => {
   it('calcule des empreintes SHA-256 déterministes et formate en FCFA', () => {
     expect(hash('maritalia')).toHaveLength(16)
     expect(hash('maritalia')).toBe(hash('maritalia'))
@@ -27,5 +35,53 @@ describe('Maritalia Digital — Moteurs métier', () => {
 
     const repBlocked = repondre('Combien de validations DG ?', state, 'client')
     expect(repBlocked.sources).toContain('Garde-fou Portail Client')
+  })
+
+  it('audite les lignes PDA/FDA façon HarborLab et calcule les fenêtres JIT Portchain', () => {
+    const state = useStore.getState()
+    const call1 = state.portCalls[0]
+    const audit1 = auditPortCall(call1)
+    expect(audit1.lines.length).toBe(call1.items.length)
+    expect(audit1.fourWayStatus).toBe('partiel')
+
+    const call2 = state.portCalls[1]
+    const audit2 = auditPortCall(call2)
+    expect(audit2.disputedCount).toBeGreaterThan(0)
+    expect(audit2.potentialRecoveryFcfa).toBeGreaterThan(0)
+
+    const call3 = state.portCalls[2]
+    const audit3 = auditPortCall(call3)
+    expect(audit3.missingReceiptsCount).toBe(2)
+
+    const jit = computeJitArrival(call1)
+    expect(jit.recommendedSpeedKn).toBeGreaterThan(0)
+    expect(jit.co2SavedTonnes).toBeGreaterThan(0)
+  })
+
+  it('filtre les risques KYV anti-sanctions USD (Windward / PurpleTRAC)', () => {
+    const state = useStore.getState()
+    const safeShip = computeKyvReport(state.aisVessels[0])
+    const blockedShip = computeKyvReport(state.aisVessels.find((v) => v.id === 'AIS-5')!)
+    expect(safeShip.decision).toBe('approuve')
+    expect(safeShip.usdBankSafe).toBe(true)
+    expect(blockedShip.decision).toBe('bloque')
+    expect(blockedShip.usdBankSafe).toBe(false)
+  })
+
+  it('extrait codes IMPA/GRT/BL via Inbox-to-ERP (SEDNA), arbitre la marge et calcule le Carbone Scope 3', () => {
+    const state = useStore.getState()
+    const mailImpa = parseMaritimeMessage('Devis urgent MV Mare Nostrum 001105 x 50 et 174101 x 4')
+    expect(mailImpa.detectedKind).toBe('ShipSupply IMPA')
+    expect(mailImpa.impaCodes.length).toBe(2)
+
+    const mailPda = parseMaritimeMessage('Please send PDA for OSV Deepwater 4200 GRT at Dakar')
+    expect(mailPda.detectedKind).toBe('Consignation PDA')
+
+    const recs = getImpaRecommendations([{ impaCode: '174101', qty: 4 }], state.impaCatalog)
+    expect(recs.length).toBeGreaterThan(0)
+
+    const carbon = computeCarbonFootprint(state.transitDossiers[0])
+    expect(carbon.kgCo2e).toBeGreaterThan(0)
+    expect(carbon.savedVsAirKg).toBeGreaterThan(0)
   })
 })

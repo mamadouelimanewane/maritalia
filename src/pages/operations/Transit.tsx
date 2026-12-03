@@ -1,14 +1,21 @@
 import React, { useState } from 'react'
-import { Ship, MessageCircle, CreditCard, AlertTriangle, ArrowRightCircle, Plus } from 'lucide-react'
+import {
+  Ship, MessageCircle, CreditCard, AlertTriangle, ArrowRightCircle,
+  Plus, MailCheck, FileCheck2, Sparkles, Zap
+} from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Kpi, Badge, Modal, Field, Tabs, useForm } from '../../components/ui'
-import { fcfa, hash } from '../../lib/format'
+import { fcfa, hash, today, uid } from '../../lib/format'
+import { parseMaritimeMessage } from '../../lib/innovations'
 
 export default function Transit({ initialTab = 'dossiers' }: { initialTab?: string }) {
   const s = useStore()
   const [tab, setTab] = useState(initialTab)
   const [waPreview, setWaPreview] = useState('')
   const [openNew, setOpenNew] = useState(false)
+  const [rawInput, setRawInput] = useState(
+    'Bonjour Maritalia, devis urgent pour MV Ocean Explorer (3400 GRT) à Dakar Môle 10 : 001105 x 90, 590210 x 15.'
+  )
   const { v: form, bind, reset } = useForm({
     mode: 'Maritime LCL (ECU)',
     containerOrLta: 'MSCU4918273',
@@ -34,14 +41,22 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
       badStatus: 'En attente',
       stage: 'En douane ORBUS',
       demurrageDaysLeft: 5,
+      demurrageDailyRate: 50000,
       amountDue: Number(form.amountDue) || 450000,
       paymentStatus: 'en_attente',
       whatsappNotified: false,
+      eblRef: `DCSA-EBL-${id.slice(-4)}`,
+      eblStandard: 'DCSA 3.0',
+      eblStatus: 'eBL Émis',
+      predictiveEta: '2026-12-05 11:00 (Prédictif)',
+      iotTemp: '+20.0°C · OK',
+      weightTons: 4.5,
+      distanceKm: 4800,
       hash: hash(id + form.clientName)
     }, `Ouverture dossier ${id}`)
     setOpenNew(false)
     reset()
-    s.setToast(`Dossier ${id} enregistré & transmis vers ORBUS`)
+    s.setToast(`Dossier ${id} enregistré & transmis vers ORBUS + DCSA eBL`)
   }
 
   const advance = (id: string) => {
@@ -54,12 +69,22 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
     s.setToast(`${id} → ${next}`)
   }
 
+  const surrenderEbl = (id: string) => {
+    s.update(
+      'transitDossiers',
+      id,
+      { eblStatus: 'eBL Surrendu', badStatus: 'BAD Électronique Émis' },
+      `Surrender DCSA eBL ${id}`
+    )
+    s.setToast(`DCSA eBL ${id} surrendu numériquement (3–5 jours de pli DHL économisés) !`)
+  }
+
   const sendWa = (id: string) => {
     const d = s.transitDossiers.find((x) => x.id === id)
     if (!d) return
     s.update('transitDossiers', id, { whatsappNotified: true }, `Avis WhatsApp ${id}`)
     setWaPreview(
-      `Bonjour ${d.clientName}, votre lot ${d.id} (${d.containerOrLta}) est suivi sous ORBUS ${d.orbusRef} | Étape : ${d.stage}. Montant dégroupage/frais : ${fcfa(d.amountDue)}. Réglez via Wave/Orange Money pour libérer votre BAD électronique.`
+      `Bonjour ${d.clientName}, votre lot ${d.id} (${d.containerOrLta}) est suivi sous ORBUS ${d.orbusRef} | ETA prédictive : ${d.predictiveEta || d.stage}. Montant : ${fcfa(d.amountDue)}. Réglez via Wave/Orange Money pour libérer votre BAD électronique sans délai.`
     )
     s.setToast(`Avis d'arrivée WhatsApp envoyé à ${d.clientName}`)
   }
@@ -69,25 +94,118 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
     s.setToast(`Paiement ${method} validé → BAD Électronique libéré !`)
   }
 
+  const injectFromText = (msgId: string | null, rawText: string, senderLabel: string) => {
+    const parsed = parseMaritimeMessage(rawText)
+    if (parsed.detectedKind === 'ShipSupply IMPA') {
+      const qId = `SHP-2026-${301 + s.shipQuotes.length}`
+      const lines = parsed.impaCodes.map((c) => {
+        const it = s.impaCatalog.find((x) => x.impaCode === c.impaCode)
+        const price = it?.unitPrice || 18500
+        return { impaCode: c.impaCode, description: it?.name || `Article IMPA ${c.impaCode}`, qty: c.qty, unitPrice: price, total: price * c.qty }
+      })
+      const totalSale = lines.reduce((a, b) => a + b.total, 0)
+      const totalCost = Math.round(totalSale * 0.74)
+      s.add('shipQuotes', {
+        id: qId,
+        vesselName: parsed.entityName,
+        port: parsed.port,
+        createdAt: today(),
+        totalCost,
+        totalSale,
+        marginPct: 26,
+        status: 'devis',
+        hash: hash(`${qId}|${parsed.entityName}`),
+        lines
+      }, `Injection Inbox IA → ${qId}`)
+      if (msgId) s.update('inboxMessages', msgId, { status: 'injecte', injectedRef: qId })
+      s.setToast(`Inbox IA : Devis IMPA ${qId} créé (${fcfa(totalSale)}) sans aucune ressaisie !`)
+      return
+    }
+
+    if (parsed.detectedKind === 'Consignation PDA') {
+      const escId = `ESC-DKR-26-0${41 + s.portCalls.length}`
+      const grtMatch = rawText.match(/(\d{3,5})\s*(?:grt|ums|gt)/i)
+      const grt = Number(grtMatch?.[1] || 3200)
+      s.add('portCalls', {
+        id: escId,
+        vesselName: parsed.entityName,
+        flag: 'International',
+        imo: '9854120',
+        vesselType: 'Navire approché Inbox IA',
+        grt,
+        port: parsed.port,
+        berth: 'Môle 10 / Base SSB',
+        eta: '2026-12-06 08:00',
+        etd: '2026-12-08 18:00',
+        owner: senderLabel,
+        clerk: 'Moustapha Mbodj',
+        status: 'attendu',
+        advanceReceived: 0,
+        items: [
+          { id: uid('IT'), category: 'Droits PAD', description: `Droits portuaires (${grt} GRT)`, pdaAmount: Math.round(grt * 860), actualAmount: Math.round(grt * 860), verified: false },
+          { id: uid('IT'), category: 'Pilotage', description: 'Pilotage entrée / sortie', pdaAmount: Math.round(grt * 500), actualAmount: Math.round(grt * 500), verified: false },
+          { id: uid('IT'), category: 'Honoraires Agence', description: 'Forfait consignation Maritalia SA', pdaAmount: 950000, actualAmount: 950000, receiptRef: `MAR-${escId}`, verified: true }
+        ],
+        sof: [{ id: uid('S'), time: new Date().toISOString().slice(0, 16).replace('T', ' '), label: 'Dossier ouvert automatiquement par Inbox IA (SEDNA)', by: 'Maritalia IA' }],
+        hash: hash(`${escId}|${parsed.entityName}`)
+      }, `Injection Inbox IA → ${escId}`)
+      if (msgId) s.update('inboxMessages', msgId, { status: 'injecte', injectedRef: escId })
+      s.setToast(`Inbox IA : Escale PDA ${escId} ouverte pour ${parsed.entityName} !`)
+      return
+    }
+
+    const dId = `ECU-DKR-2026-${8845 + s.transitDossiers.length}`
+    s.add('transitDossiers', {
+      id: dId,
+      mode: 'Maritime LCL (ECU)',
+      containerOrLta: parsed.reference,
+      clientName: parsed.entityName,
+      clientPhone: '+221 77 400 10 20',
+      origin: 'Rotterdam (NL)',
+      destination: parsed.port,
+      orbusRef: `ORB-2026-${44250 + s.transitDossiers.length}`,
+      badStatus: 'En attente',
+      stage: 'En douane ORBUS',
+      demurrageDaysLeft: 4,
+      demurrageDailyRate: 50000,
+      amountDue: parsed.estimatedFcfa,
+      paymentStatus: 'en_attente',
+      whatsappNotified: false,
+      eblRef: `DCSA-${parsed.reference}`,
+      eblStandard: 'DCSA 3.0',
+      eblStatus: 'eBL Émis',
+      predictiveEta: '2026-12-06 10:00 (Prédictif)',
+      iotTemp: '+19.5°C · OK',
+      weightTons: 4.2,
+      distanceKm: 4720,
+      hash: hash(dId + parsed.reference)
+    }, `Injection Inbox IA → ${dId}`)
+    if (msgId) s.update('inboxMessages', msgId, { status: 'injecte', injectedRef: dId })
+    s.setToast(`Inbox IA : Dossier ORBUS ${dId} créé automatiquement !`)
+  }
+
   const pendingAmount = s.transitDossiers.filter((d) => d.paymentStatus === 'en_attente').reduce((a, b) => a + b.amountDue, 0)
   const alertsCount = s.transitDossiers.filter((d) => d.demurrageDaysLeft <= 2).length
+  const newInbox = s.inboxMessages.filter((m) => m.status === 'nouveau').length
+  const liveParsed = parseMaritimeMessage(rawInput)
 
   return (
     <Page
-      title="Cockpit Transit, ORBUS & Dégroupage LCL (ECU Worldwide)"
-      subtitle="Commissionnaire agréé AGR-1999-099 : suivi ORBUS / BAD électroniques, avis d’arrivée WhatsApp Business, alertes surestaries et paiement Wave / Orange Money."
+      title="Cockpit Transit ORBUS, DCSA eBL & Inbox IA (SEDNA)"
+      subtitle="Commissionnaire AGR-1999-099 : dédouanement ORBUS, connaissements électroniques DCSA eBL, extraction automatique d’e-mails/PDF et encaissement Wave/OM libérant le BAD."
       actions={<button className="btn btn-sm" onClick={() => setOpenNew(true)}><Plus size={15} /> Nouveau Dossier / Lot LCL</button>}
     >
       <div className="grid grid-4 mb">
-        <Kpi label="Dossiers actifs" value={s.transitDossiers.length} hint="ECU Worldwide, AIBD & Mali" color="#0B4F6C" />
+        <Kpi label="Dossiers actifs" value={s.transitDossiers.length} hint="ECU, FCL, AIBD & Mali" color="#0B4F6C" />
         <Kpi label="Alertes surestaries" value={alertsCount} hint="Franchise ≤ 2 jours" color="#dc2626" />
-        <Kpi label="Créances à encaisser" value={fcfa(pendingAmount, true)} hint="Paiement Wave / OM" color="#d97706" />
-        <Kpi label="Smart RFQ entrantes" value={s.rfqs.length} hint="Depuis le portail public" color="#20BF9F" />
+        <Kpi label="Créances à encaisser" value={fcfa(pendingAmount, true)} hint="Libération BAD instantanée" color="#d97706" />
+        <Kpi label="Inbox IA à injecter" value={newInbox} hint="Mails / PDF / WhatsApp" color="#20BF9F" />
       </div>
 
       <Tabs
         tabs={[
-          { id: 'dossiers', label: 'Dossiers ORBUS & LCL', count: s.transitDossiers.length },
+          { id: 'dossiers', label: 'Dossiers ORBUS & DCSA eBL', count: s.transitDossiers.length },
+          { id: 'inbox', label: 'Inbox-to-ERP IA (SEDNA)', count: newInbox },
           { id: 'rfqs', label: 'Smart RFQ Entrantes', count: s.rfqs.length }
         ]}
         active={tab}
@@ -104,15 +222,15 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
         </div>
       )}
 
-      {tab === 'dossiers' ? (
+      {tab === 'dossiers' && (
         <Card>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Réf. / Mode</th>
+                  <th>Réf. / Mode &amp; ETA Prédictif</th>
                   <th>Client / Conteneur</th>
-                  <th>ORBUS &amp; Étape</th>
+                  <th>ORBUS &amp; DCSA eBL</th>
                   <th>Surestaries</th>
                   <th className="num">Montant</th>
                   <th>Paiement &amp; BAD</th>
@@ -125,6 +243,7 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                     <td>
                       <div className="bold">{d.id}</div>
                       <div className="small muted">{d.mode}</div>
+                      {d.predictiveEta && <div className="small" style={{ color: 'var(--ocean)' }}>{d.predictiveEta}</div>}
                     </td>
                     <td>
                       <div className="bold">{d.clientName}</div>
@@ -132,12 +251,22 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                     </td>
                     <td>
                       <div className="mono">{d.orbusRef}</div>
-                      <span className="badge badge-ocean">{d.stage}</span>
+                      <div className="row" style={{ gap: 4, marginTop: 4 }}>
+                        <span className="badge badge-ocean">{d.stage}</span>
+                        {d.eblStatus && (
+                          <span className={`badge ${d.eblStatus === 'eBL Surrendu' ? 'badge-green' : 'badge-amber'}`}>
+                            {d.eblStatus}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <span className={`badge ${d.demurrageDaysLeft <= 2 ? 'badge-red' : 'badge-gray'}`}>
                         {d.demurrageDaysLeft <= 2 && <AlertTriangle size={12} />} J-{d.demurrageDaysLeft}
                       </span>
+                      {d.demurrageDailyRate && (
+                        <div className="small muted">{fcfa(d.demurrageDailyRate)}/j</div>
+                      )}
                     </td>
                     <td className="num bold">{fcfa(d.amountDue)}</td>
                     <td>
@@ -146,6 +275,11 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                     </td>
                     <td className="actions">
                       <button className="btn btn-xs btn-secondary" onClick={() => advance(d.id)}><ArrowRightCircle size={13} /> Étape+</button>
+                      {d.eblStatus !== 'eBL Surrendu' && (
+                        <button className="btn btn-xs btn-secondary" onClick={() => surrenderEbl(d.id)} title="Remise connaissement électronique DCSA 3.0">
+                          <FileCheck2 size={13} /> Surrendre eBL
+                        </button>
+                      )}
                       <button className="btn btn-xs btn-lagoon" onClick={() => sendWa(d.id)}><MessageCircle size={13} /> WA</button>
                       {d.paymentStatus === 'en_attente' && (
                         <>
@@ -160,7 +294,66 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
             </table>
           </div>
         </Card>
-      ) : (
+      )}
+
+      {tab === 'inbox' && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <Card title={<><Sparkles size={16} /> File Inbox-to-ERP IA (Inspiration SEDNA / Flexport)</>} sub="Lecture et structuration automatique des e-mails, PDF BL et requêtes WhatsApp vers PDA, Devis IMPA ou ORBUS.">
+            <div style={{ display: 'grid', gap: 10 }}>
+              {s.inboxMessages.map((m) => {
+                const parsed = parseMaritimeMessage(m.rawBody)
+                return (
+                  <div key={m.id} className="card" style={{ padding: 14 }}>
+                    <div className="row between" style={{ marginBottom: 6 }}>
+                      <div>
+                        <span className="badge badge-ocean" style={{ marginRight: 6 }}>{m.channel}</span>
+                        <b>{m.subject}</b>
+                        <div className="small muted">De : {m.sender} · {m.receivedAt}</div>
+                      </div>
+                      <Badge s={m.status} />
+                    </div>
+                    <p className="small" style={{ margin: '6px 0 10px', color: 'var(--text-2)' }}>{m.rawBody}</p>
+                    <div className="row between" style={{ paddingTop: 8, borderTop: '1px solid var(--border)', flexWrap: 'wrap', gap: 8 }}>
+                      <div className="small">
+                        <span className="badge badge-green" style={{ marginRight: 6 }}>IA → {parsed.detectedKind}</span>
+                        <b>{parsed.summary}</b> · Est. {fcfa(parsed.estimatedFcfa)}
+                      </div>
+                      {m.status === 'nouveau' ? (
+                        <button className="btn btn-xs" onClick={() => injectFromText(m.id, m.rawBody, m.sender)}>
+                          <Zap size={12} /> Injecter en 1 clic dans Maritalia
+                        </button>
+                      ) : (
+                        <span className="small bold" style={{ color: 'var(--green)' }}>
+                          <MailCheck size={13} /> Créé : {m.injectedRef}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </Card>
+
+          <Card title="Testeur d'Extraction Libre (Coller un e-mail, BL ou liste IMPA)" sub="Démontrez en direct au DG la transformation zéro-ressaisie d'un texte brut en dossier structuré.">
+            <textarea
+              value={rawInput}
+              onChange={(e) => setRawInput(e.target.value)}
+              rows={3}
+              style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border)', fontFamily: 'inherit' }}
+            />
+            <div className="row between mt" style={{ flexWrap: 'wrap', gap: 10 }}>
+              <div className="small">
+                Détection live : <span className="badge badge-ocean">{liveParsed.detectedKind}</span> <b>{liveParsed.summary}</b>
+              </div>
+              <button className="btn btn-sm btn-lagoon" onClick={() => injectFromText(null, rawInput, 'Import Texte Libre')}>
+                <Zap size={14} /> Créer le dossier / devis automatiquement
+              </button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {tab === 'rfqs' && (
         <Card title="Demandes de Cotation Reçues (Portail MyMaritalia)">
           <div className="table-wrap">
             <table className="table">
@@ -210,7 +403,7 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
           <Field label="Origine"><input {...bind('origin')} /></Field>
           <Field label="Destination"><input {...bind('destination')} /></Field>
           <Field label="Montant à recouvrer (FCFA)"><input type="number" {...bind('amountDue')} /></Field>
-          <div className="field full"><button type="submit" className="btn"><Ship size={15} /> Créer dossier ORBUS</button></div>
+          <div className="field full"><button type="submit" className="btn"><Ship size={15} /> Créer dossier ORBUS + DCSA eBL</button></div>
         </form>
       </Modal>
     </Page>

@@ -21,21 +21,21 @@ interface ModItem {
 }
 
 export const MODULES: ModItem[] = [
-  { id: 'M1', to: '/escales', name: 'Maritalia E-Escale', tag: 'Consignation & PDA/FDA', desc: 'Calcul PDA automatique par GRT, suivi débours PAD/pilotage, Statement of Facts mobile et clôture FDA sous 48h.', icon: <Anchor size={22} />, color: '#0B4F6C' },
-  { id: 'M2', to: '/shipsupply', name: 'Maritalia ShipSupply', tag: 'Avitaillement IMPA & e-BDN', desc: 'Devis rapides sur codes IMPA/ISSA, surveillance chaîne du froid & Bonded Stores Môle 10, signature tactile à bord.', icon: <PackageCheck size={22} />, color: '#20BF9F' },
-  { id: 'M3', to: '/transit', name: 'Transit ORBUS & Aérien', tag: 'Douane AGR-1999-099', desc: 'Déclarations GAINDE/ORBUS, suivi des BAD électroniques, pôle fret aérien AIBD et corridor Sénégal–Mali.', icon: <Ship size={22} />, color: '#1a6f8f' },
-  { id: 'M4', to: '/transit/lcl', name: 'Guichet LCL ECU Worldwide', tag: 'Dégroupage & WhatsApp', desc: 'Avis d’arrivée automatisés WhatsApp Business, prévention surestaries J-2 et encaissement Wave / Orange Money.', icon: <MessageCircle size={22} />, color: '#2563eb' },
+  { id: 'M1', to: '/escales', name: 'Maritalia E-Escale', tag: 'Audit HarborLab & JIT Portchain', desc: 'Calcul PDA automatique, audit IA ligne à ligne vs barèmes PAD, accostage Just-In-Time et clôture FDA 4-Way.', icon: <Anchor size={22} />, color: '#0B4F6C' },
+  { id: 'M2', to: '/shipsupply', name: 'Maritalia ShipSupply', tag: 'Procureship IMPA & e-BDN', desc: 'Devis IMPA avec arbitrage marge IA, chaîne du froid Môle 10, scellés GPS et e-BDN ZeroNorth signé à bord.', icon: <PackageCheck size={22} />, color: '#20BF9F' },
+  { id: 'M3', to: '/transit', name: 'Transit ORBUS & Inbox IA', tag: 'DCSA eBL & SEDNA AI', desc: 'Extraction automatique mails/PDF vers ORBUS, connaissements sans papier DCSA eBL, fret AIBD et corridor Mali.', icon: <Ship size={22} />, color: '#1a6f8f' },
+  { id: 'M4', to: '/transit/lcl', name: 'Guichet LCL ECU Worldwide', tag: 'Dégroupage, WhatsApp & Wave', desc: 'Avis d’arrivée automatisés WhatsApp, alerte surestaries chiffrée J-2 et encaissement Wave / OM libérant le BAD.', icon: <MessageCircle size={22} />, color: '#2563eb' },
   { id: 'M5', to: '/carte-ports', name: 'Bases Portuaires & Offshore', tag: 'SIG Dakar, Sendou, Ziguinchor', desc: 'Cartographie des implantations (Môle 10, Base SSB, AIBD, Saint-Louis) et logistique énergie / mines.', icon: <MapIcon size={22} />, color: '#7c3aed' },
   { id: 'M6', to: '/observatoire', name: 'Observatoire & Marges', tag: 'Pilotage & reporting DG', desc: 'KPIs par branche, trésorerie immobilisée en débours, graphiques Recharts et export CSV comptable.', icon: <BarChart3 size={22} />, color: '#0f766e' }
 ]
 
 export const INNOVATION: ModItem[] = [
-  { id: 'IA', to: '/copilot', name: 'Maritalia Copilot', tag: 'Assistant IA de pilotage', desc: 'Interroge les 6 pôles en langage naturel (escales, stocks IMPA, ORBUS, trésorerie, AIS), cite ses sources.', icon: <Bot size={22} />, color: '#0f766e' },
+  { id: 'IA', to: '/copilot', name: 'Maritalia Copilot', tag: 'Assistant IA de pilotage', desc: 'Interroge les 6 pôles en langage naturel (Audit PDA, KYV sanctions, stocks IMPA, ORBUS, Carbone Scope 3).', icon: <Bot size={22} />, color: '#0f766e' },
   { id: 'BD', to: '/pilotage/bureau', name: 'Bureau du DG (10 min)', tag: 'Parapheur mobile & signature', desc: 'Décisions préparées chaque matin : engagements, clôtures FDA, alertes stock. Signature PIN + empreinte QR.', icon: <PenLine size={22} />, color: '#e5533d' },
-  { id: 'DT', to: '/radar-ais', name: 'Radar AIS Approche Dakar', tag: 'Prospection maritime live', desc: 'Carte Leaflet des navires approchant Dakar sans agent attribué, scoring d’opportunité et offre en 1 clic.', icon: <Radar size={22} />, color: '#7c3aed' },
+  { id: 'DT', to: '/radar-ais', name: 'Radar AIS & KYV Dakar', tag: 'Screening Sanctions Windward', desc: 'Détection AIS des navires approchant Dakar, audit comportemental anti-sanctions USD (KYV) et offre 1-clic.', icon: <Radar size={22} />, color: '#7c3aed' },
   { id: 'SI', to: '/simulateur', name: 'Simulateur Coûts & PDA', tag: 'Estimation en 30 secondes', desc: 'Simule droits portuaires, pilotage, remorquage et marge agence selon jauge brute (GRT) et port sénégalais.', icon: <Calculator size={22} />, color: '#1a6f8f' },
   { id: 'WR', to: '/war-room', name: 'War Room Môle 10 / Rade', tag: 'Poste de commandement 24/7', desc: 'Vue sombre opérationnelle : navires à quai, alertes froid, urgences rade et rapport de situation imprimable.', icon: <Radio size={22} />, color: '#b45309' },
-  { id: 'PT', to: '/public', name: 'Portail Public & Tracking', tag: 'Sans compte : BL / LTA / QR', desc: 'Suivi en ligne des expéditions, Smart RFQ, agréments triple ISO et vérification SHA-256 des documents.', icon: <Globe size={22} />, color: '#16a34a' }
+  { id: 'PT', to: '/public', name: 'Portail Public & Control Tower', tag: 'Sans compte : BL / Scope 3', desc: 'Suivi multimodal, Smart RFQ, Passeport Carbone Scope 3 (GLEC) et vérification SHA-256 des documents.', icon: <Globe size={22} />, color: '#16a34a' }
 ]
 
 export const INNOVATION2: ModItem[] = [

@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react'
-import { PackageCheck, Sparkles, PenTool, Plus, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { PackageCheck, Sparkles, PenTool, Plus, Trash2, AlertTriangle, CheckCircle2, ThermometerSnowflake, RefreshCw } from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Badge, Modal } from '../../components/ui'
 import { Qr, verifUrl } from '../../components/Qr'
 import { fcfa, hash, today } from '../../lib/format'
+import { evaluateQuoteFourWayMatch, getImpaRecommendations } from '../../lib/innovations'
 
 export default function ShipSupply() {
   const s = useStore()
@@ -15,6 +16,8 @@ export default function ShipSupply() {
   ])
   const [signingId, setSigningId] = useState<string | null>(null)
   const [captainName, setCaptainName] = useState('')
+  const [tempDeliveredC, setTempDeliveredC] = useState('+2.2°C')
+  const [sealNumber, setSealNumber] = useState('MAR-SL-90211')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawing = useRef(false)
 
@@ -34,6 +37,12 @@ export default function ShipSupply() {
   }
 
   const preview = calc()
+  const recs = getImpaRecommendations(lines, s.impaCatalog)
+
+  const applyRecommendation = (sourceCode: string, newCode: string) => {
+    setLines((cur) => cur.map((l) => (l.impaCode === sourceCode ? { ...l, impaCode: newCode } : l)))
+    s.setToast(`Substitution IMPA ${sourceCode} → ${newCode} appliquée (marge optimisée) !`)
+  }
 
   const createQuote = (e: React.FormEvent) => {
     e.preventDefault()
@@ -88,6 +97,10 @@ export default function ShipSupply() {
       status: 'livre',
       signedBy: captainName,
       signatureData: sig,
+      tempDeliveredC,
+      sealNumber,
+      gpsCoords: port.includes('Rade') ? '14.6650° N, 17.4010° W' : '14.6825° N, 17.4285° W',
+      coldChainOk: true,
       deliveredAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
     }, `Signature e-BDN ${signingId}`)
 
@@ -159,37 +172,59 @@ export default function ShipSupply() {
               </button>
               <div><span className="small muted">Total devis : </span><b>{fcfa(preview.sale)}</b></div>
             </div>
+            {recs.length > 0 && (
+              <div className="notice notice-ok mt" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
+                <div className="small bold"><Sparkles size={13} /> Recommandations Marge &amp; Stock (Procureship IA) :</div>
+                {recs.map((r) => (
+                  <div key={r.sourceCode} className="row between small" style={{ gap: 8 }}>
+                    <span>{r.reason}</span>
+                    <button type="button" className="btn btn-xs btn-lagoon" onClick={() => applyRecommendation(r.sourceCode, r.suggestedItem.impaCode)}>
+                      <RefreshCw size={11} /> Remplacer (+{r.marginGainPct}%)
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             <button type="submit" className="btn mt" style={{ width: '100%', justifyContent: 'center' }}>
               <PackageCheck size={15} /> Générer &amp; Envoyer le Devis IMPA
             </button>
           </form>
         </Card>
 
-        <Card title={<><PenTool size={16} /> Commandes &amp; Preuves de livraison (e-BDN)</>}>
+        <Card title={<><PenTool size={16} /> Commandes &amp; e-BDN Infalsifiable (ZeroNorth / 4-Way Match)</>}>
           <div style={{ display: 'grid', gap: 10 }}>
-            {s.shipQuotes.map((q) => (
-              <div key={q.id} className="card" style={{ padding: 14 }}>
-                <div className="row between">
-                  <div>
-                    <div className="small bold" style={{ color: 'var(--ocean)' }}>{q.id} · {q.port}</div>
-                    <b>{q.vesselName}</b> ({q.lines.length} lignes) · <b>{fcfa(q.totalSale)}</b> ({q.marginPct}%)
-                  </div>
-                  <Badge s={q.status} />
-                </div>
-                {q.status !== 'livre' ? (
-                  <button className="btn btn-sm btn-lagoon mt" onClick={() => setSigningId(q.id)}>
-                    <PenTool size={14} /> Signer e-BDN à bord
-                  </button>
-                ) : (
-                  <div className="row between mt">
-                    <div className="small" style={{ color: 'var(--green)' }}>
-                      <CheckCircle2 size={14} /> Signé par {q.signedBy} ({q.deliveredAt})
+            {s.shipQuotes.map((q) => {
+              const fw = evaluateQuoteFourWayMatch(q)
+              return (
+                <div key={q.id} className="card" style={{ padding: 14 }}>
+                  <div className="row between">
+                    <div>
+                      <div className="small bold" style={{ color: 'var(--ocean)' }}>{q.id} · {q.port}</div>
+                      <b>{q.vesselName}</b> ({q.lines.length} lignes) · <b>{fcfa(q.totalSale)}</b> ({q.marginPct}%)
                     </div>
-                    <Qr value={verifUrl(q.hash)} size={54} />
+                    <div className="row" style={{ gap: 6 }}>
+                      <span className={`badge ${fw.invoiceReady ? 'badge-green' : 'badge-ocean'}`}>4-Way {fw.score}/4</span>
+                      <Badge s={q.status} />
+                    </div>
                   </div>
-                )}
-              </div>
-            ))}
+                  {q.status !== 'livre' ? (
+                    <button className="btn btn-sm btn-lagoon mt" onClick={() => setSigningId(q.id)}>
+                      <PenTool size={14} /> Signer e-BDN + Télémétrie à bord
+                    </button>
+                  ) : (
+                    <div className="row between mt">
+                      <div className="small" style={{ color: 'var(--green)' }}>
+                        <div><CheckCircle2 size={14} /> Signé par {q.signedBy} ({q.deliveredAt})</div>
+                        <div className="small muted" style={{ marginTop: 2 }}>
+                          <ThermometerSnowflake size={12} /> Froid : {q.tempDeliveredC || '+2.0°C'} · Scellé {q.sealNumber || 'MAR-SL'} · {q.gpsCoords || 'Môle 10'}
+                        </div>
+                      </div>
+                      <Qr value={verifUrl(q.hash)} size={54} />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </Card>
       </div>
@@ -243,6 +278,16 @@ export default function ShipSupply() {
           <div className="field">
             <label>Nom &amp; Grade du signataire à bord *</label>
             <input required value={captainName} onChange={(e) => setCaptainName(e.target.value)} placeholder="Ex: Capt. Marco Rossi / Chief Engineer" />
+          </div>
+          <div className="form-grid">
+            <div className="field">
+              <label>Sonde chaîne du froid à quai</label>
+              <input value={tempDeliveredC} onChange={(e) => setTempDeliveredC(e.target.value)} />
+            </div>
+            <div className="field">
+              <label>N° Scellé douanier / camion</label>
+              <input value={sealNumber} onChange={(e) => setSealNumber(e.target.value)} />
+            </div>
           </div>
           <div>
             <div className="small bold mb">Signature tactile (tablette quai / rade) :</div>

@@ -1,14 +1,16 @@
 import React, { useState } from 'react'
-import { Anchor, Plus, FileCheck2, Clock, Receipt, ArrowRight } from 'lucide-react'
+import { Anchor, Plus, FileCheck2, Clock, Receipt, ArrowRight, Sparkles, Compass, MailCheck } from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Kpi, Badge, Modal, Field, useForm } from '../../components/ui'
 import { Qr, verifUrl } from '../../components/Qr'
 import { fcfa, hash, uid } from '../../lib/format'
+import { auditPortCall, computeJitArrival } from '../../lib/innovations'
 
 export default function Escales() {
   const s = useStore()
   const [selectedId, setSelectedId] = useState<string>(s.portCalls[0]?.id || '')
   const [openModal, setOpenModal] = useState(false)
+  const [openAuditMail, setOpenAuditMail] = useState(false)
   const [sofText, setSofText] = useState('')
   const { v: fCall, bind: bindCall, reset: resetCall } = useForm({
     vesselName: '',
@@ -117,6 +119,8 @@ export default function Escales() {
 
   const totalPda = active ? active.items.reduce((a, b) => a + b.pdaAmount, 0) : 0
   const totalFda = active ? active.items.reduce((a, b) => a + b.actualAmount, 0) : 0
+  const auditReport = active ? auditPortCall(active) : null
+  const jitInsight = active ? computeJitArrival(active) : null
 
   return (
     <Page
@@ -188,20 +192,31 @@ export default function Escales() {
                     </tr>
                   </thead>
                   <tbody>
-                    {active.items.map((it) => (
-                      <tr key={it.id}>
-                        <td className="bold">{it.category}</td>
-                        <td>{it.description}</td>
-                        <td className="num muted">{fcfa(it.pdaAmount)}</td>
-                        <td className="num bold">{fcfa(it.actualAmount)}</td>
-                        <td className="mono">{it.receiptRef || '—'}</td>
-                        <td>
-                          <button className={`btn btn-xs ${it.verified ? 'btn-lagoon' : 'btn-secondary'}`} onClick={() => toggleVerify(it.id)}>
-                            {it.verified ? 'Validé' : 'À vérifier'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {active.items.map((it) => {
+                      const auditLine = auditReport?.lines.find((l) => l.itemId === it.id)
+                      return (
+                        <tr key={it.id}>
+                          <td className="bold">{it.category}</td>
+                          <td>
+                            <div>{it.description}</div>
+                            {auditLine && (
+                              <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                                <Badge s={auditLine.status} />
+                                <span className="small muted">{auditLine.explanation}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="num muted">{fcfa(it.pdaAmount)}</td>
+                          <td className="num bold">{fcfa(it.actualAmount)}</td>
+                          <td className="mono">{it.receiptRef || '—'}</td>
+                          <td>
+                            <button className={`btn btn-xs ${it.verified ? 'btn-lagoon' : 'btn-secondary'}`} onClick={() => toggleVerify(it.id)}>
+                              {it.verified ? 'Validé' : 'À vérifier'}
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -232,6 +247,33 @@ export default function Escales() {
                 <Qr value={verifUrl(active.hash)} size={72} label="Vérifier FDA" />
               </div>
             </Card>
+
+            {auditReport && jitInsight && (
+              <Card
+                title={<><Sparkles size={16} /> Audit IA Tarifaire (HarborLab) &amp; Accostage JIT (Portchain)</>}
+                sub="Contrôle automatique ligne à ligne contre le barème portuaire PAD/Sendou et optimisation vitesse d'arrivée."
+                right={
+                  <button className="btn btn-xs btn-secondary" onClick={() => setOpenAuditMail(true)}>
+                    <MailCheck size={13} /> Rédiger contestation / Note
+                  </button>
+                }
+              >
+                <div className="grid grid-3 mb">
+                  <Kpi label="Barème PAD théorique" value={fcfa(auditReport.totalBenchmark, true)} color="#0B4F6C" />
+                  <Kpi label="Écart à négocier" value={fcfa(auditReport.potentialRecoveryFcfa, true)} hint={`${auditReport.disputedCount} ligne(s) signalée(s)`} color="#d97706" />
+                  <Kpi label="Contrôle 4-Way" value={auditReport.fourWayStatus === 'complet' ? '100 % Complet' : 'Pièces requises'} hint={`${auditReport.missingReceiptsCount} reçu(s) manquant(s)`} color={auditReport.fourWayStatus === 'complet' ? '#16a34a' : '#dc2626'} />
+                </div>
+                <div className="notice notice-ok" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <Compass size={16} />
+                    <div>
+                      <b>Digital Berth Handshake ({jitInsight.congestionLevel}) :</b> {jitInsight.summary}
+                    </div>
+                  </div>
+                  <span className="badge badge-ocean">{jitInsight.berthWindow}</span>
+                </div>
+              </Card>
+            )}
 
             <Card title={<><Clock size={16} /> Statement of Facts (SOF Mobile)</>} sub="Journal chronologique saisi à quai">
               <form onSubmit={addSof} className="row mb" style={{ gap: 8 }}>
@@ -267,9 +309,32 @@ export default function Escales() {
           <Field label="Pavillon"><input {...bindCall('flag')} /></Field>
           <Field label="Quai / Poste"><input {...bindCall('berth')} /></Field>
           <div className="field full">
-            <button className="btn" type="submit">Calculer & Créer le dossier PDA</button>
+            <button className="btn" type="submit">Calculer &amp; Créer le dossier PDA</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal open={openAuditMail} onClose={() => setOpenAuditMail(false)} title={`Note d'Audit IA HarborLab — ${active?.id || ''}`}>
+        {auditReport && (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <div className="small muted">Message généré automatiquement à partir des écarts de barème et pièces manquantes :</div>
+            <pre className="mono" style={{ whiteSpace: 'pre-wrap', background: 'var(--surface-2)', padding: 12, borderRadius: 8, border: '1px solid var(--border)' }}>
+              {auditReport.draftQueryText}
+            </pre>
+            <div className="row end">
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  s.log('Audit IA PDA/FDA', `Export note d'audit ${auditReport.callId}`, auditReport.callId)
+                  s.setToast('Note de contestation / vérification journalisée au registre !')
+                  setOpenAuditMail(false)
+                }}
+              >
+                <MailCheck size={14} /> Envoyer &amp; Journaliser
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
     </Page>
   )

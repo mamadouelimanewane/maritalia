@@ -43,9 +43,9 @@ export const PARCOURS_MARITALIA: Famille[] = [
     couleur: '#1a6f8f',
     palette: ['#1a6f8f', '#0B4F6C', '#2563eb', '#20BF9F'],
     cartes: [
-      { titre: 'Gérer les escales & PDA/FDA', desc: 'Générer un PDA selon GRT, suivre les débours PAD/pilotage et clôturer le FDA en 48h.', to: '/escales', icon: <Anchor size={22} />, roles: ['dg', 'consignation', 'admin'] },
+      { titre: 'Gérer les escales & Audit IA HarborLab', desc: 'PDA automatique, audit tarifaire ligne à ligne vs barèmes PAD, accostage JIT Portchain et clôture FDA.', to: '/escales', icon: <Anchor size={22} />, roles: ['dg', 'consignation', 'admin'] },
       { titre: 'Simuler un coût d’escale', desc: 'Calculatrice instantanée des droits portuaires et honoraires d’agence avant l’escale.', to: '/simulateur', icon: <Calculator size={22} /> },
-      { titre: 'Détecter les navires AIS', desc: 'Radar d’approche Dakar : repérer les navires sans agent et envoyer une offre proactive.', to: '/radar-ais', icon: <Radar size={22} />, roles: ['dg', 'consignation', 'shipchandling', 'admin'], nouveau: true },
+      { titre: 'Radar AIS & Screening KYV Sanctions', desc: 'Détecter les navires sans agent, filtrer spoofing/sanctions USD et sceller un certificat KYV.', to: '/radar-ais', icon: <Radar size={22} />, roles: ['dg', 'consignation', 'shipchandling', 'admin'], nouveau: true },
       { titre: 'Clôturer et certifier un FDA', desc: 'Validation finale avec code SHA-256 et QR de vérification pour l’armateur.', to: '/escales', icon: <FileCheck2 size={22} />, roles: ['dg', 'consignation', 'admin'] }
     ]
   },
@@ -54,8 +54,8 @@ export const PARCOURS_MARITALIA: Famille[] = [
     couleur: '#20BF9F',
     palette: ['#20BF9F', '#0f766e', '#d97706', '#e5533d'],
     cartes: [
-      { titre: 'Chiffrer un devis IMPA / ISSA', desc: 'Cotations rapides vivres, pont, machine et lubrifiants avec calcul automatique de marge.', to: '/shipsupply', icon: <PackageCheck size={22} />, roles: ['dg', 'shipchandling', 'consignation', 'admin'] },
-      { titre: 'Faire signer un e-BDN à bord', desc: 'Bon de livraison électronique tactile pour le Commandant (rade & quai) sans litige.', to: '/shipsupply', icon: <PenTool size={22} />, roles: ['dg', 'shipchandling', 'admin'], nouveau: true },
+      { titre: 'Chiffrer & optimiser la marge IMPA', desc: 'Cotation IMPA/ISSA + recommandations de substitution ISO Procureship et calcul de marge en direct.', to: '/shipsupply', icon: <PackageCheck size={22} />, roles: ['dg', 'shipchandling', 'consignation', 'admin'] },
+      { titre: 'Signer e-BDN tactile & Télémétrie', desc: 'Bon de livraison ZeroNorth avec sonde froid, scellé GPS et rapprochement 4-Way Match à bord.', to: '/shipsupply', icon: <PenTool size={22} />, roles: ['dg', 'shipchandling', 'admin'], nouveau: true },
       { titre: 'Surveiller DLC & Bonded Stores', desc: 'Alertes chaîne du froid, dates limites de consommation et stocks sous douane.', to: '/shipsupply', icon: <AlertTriangle size={22} />, roles: ['dg', 'shipchandling', 'qhse', 'admin'] },
       { titre: 'Qualification fournisseurs locaux', desc: 'Annuaire fournisseurs sénégalais (viandes, lubrifiants, EPI) et score contenu local.', to: '/contenu-local', icon: <Store size={22} />, roles: INT }
     ]
@@ -65,7 +65,7 @@ export const PARCOURS_MARITALIA: Famille[] = [
     couleur: '#2563eb',
     palette: ['#2563eb', '#0B4F6C', '#16a34a', '#d97706'],
     cartes: [
-      { titre: 'Piloter les dossiers ORBUS & BAD', desc: 'Suivi dédouanement GAINDE/ORBUS, BAD électroniques, fret aérien AIBD et corridor Mali.', to: '/transit', icon: <Ship size={22} />, roles: ['dg', 'transit', 'admin'] },
+      { titre: 'Piloter ORBUS, Inbox IA & DCSA eBL', desc: 'Dédouanement GAINDE/ORBUS, injection mails/PDF SEDNA en 1 clic et surrender DCSA eBL sans papier.', to: '/transit', icon: <Ship size={22} />, roles: ['dg', 'transit', 'admin'], nouveau: true },
       { titre: 'Dégroupage LCL & Avis WhatsApp', desc: 'Envoi automatique des avis d’arrivée ECU Worldwide et prévention surestaries J-2.', to: '/transit/lcl', icon: <MessageCircle size={22} />, roles: ['dg', 'transit', 'admin'], nouveau: true },
       { titre: 'Encaisser par Wave / Orange Money', desc: 'Lien de paiement mobile joint à la facture PME pour libération immédiate du BAD.', to: '/transit/lcl', icon: <Smartphone size={22} />, roles: ['dg', 'transit', 'admin'] },
       { titre: 'Traiter les Smart RFQ entrantes', desc: 'Qualifier les demandes de cotation reçues via le portail public MyMaritalia.', to: '/rfqs', icon: <Inbox size={22} />, roles: INT }
@@ -90,7 +90,7 @@ export const PARCOURS_CLIENTS: Famille[] = [
     couleur: '#d97706',
     palette: ['#d97706', '#0B4F6C', '#20BF9F', '#2563eb'],
     cartes: [
-      { titre: 'Suivre mon BL, LTA ou escale', desc: 'Tracking en direct depuis l’entrée navire ou ORBUS jusqu’à la livraison finale.', to: '/client', icon: <Compass size={22} /> },
+      { titre: 'Control Tower & Passeport Carbone', desc: 'Tracking multimodal CARGOES Flow (ETA prédictive, IoT, eBL) et bilan CO₂ Scope 3 exportable.', to: '/client', icon: <Compass size={22} />, nouveau: true },
       { titre: 'Demander une cotation (Smart RFQ)', desc: 'Devis rapide Shipchandling IMPA, Consignation, Groupage LCL ECU ou Fret Aérien.', to: '/client', icon: <Inbox size={22} /> },
       { titre: 'Simuler un compte d’escale PDA', desc: 'Estimer en 30 secondes les coûts portuaires à Dakar, Sendou ou Ziguinchor.', to: '/simulateur', icon: <Calculator size={22} /> },
       { titre: 'Vérifier un document (QR / Hash)', desc: 'Contrôler l’authenticité d’un FDA, e-BDN ou BAD sur le portail public.', to: '/public', icon: <Globe size={22} /> }

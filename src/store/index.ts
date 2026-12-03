@@ -24,6 +24,7 @@ interface Collections {
   dgApprovals: S.DgApproval[]
   parapheur: S.ParapheurEntry[]
   aisVessels: S.AisVessel[]
+  inboxMessages: S.InboxMessage[]
   suppliers: S.LocalSupplier[]
   formations: S.Formation[]
   audit: S.AuditEntry[]
@@ -53,7 +54,7 @@ interface State extends Collections {
   reset: () => void
 }
 
-const SEED_VERSION = 1
+const SEED_VERSION = 2
 
 export const seed = (): Collections => ({
   users: S.USERS,
@@ -67,6 +68,7 @@ export const seed = (): Collections => ({
   dgApprovals: S.DG_APPROVALS,
   parapheur: [],
   aisVessels: S.AIS_VESSELS,
+  inboxMessages: S.MARITIME_INBOX,
   suppliers: S.SUPPLIERS,
   formations: S.FORMATIONS,
   audit: S.INITIAL_AUDIT,

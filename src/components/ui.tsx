@@ -87,7 +87,13 @@ const BADGE_MAP: Record<string, string> = {
   a_prospecter: 'amber',
   offre_envoyee: 'blue',
   actif: 'green',
-  surveillance: 'amber'
+  surveillance: 'amber',
+  vigilance: 'amber',
+  bloque: 'red',
+  injecte: 'green',
+  ecart_favorable: 'green',
+  a_negocier: 'amber',
+  non_justifie: 'red'
 }
 
 const LABELS: Record<string, string> = {
@@ -110,7 +116,13 @@ const LABELS: Record<string, string> = {
   a_prospecter: 'À prospecter',
   offre_envoyee: 'Offre envoyée',
   actif: 'Actif',
-  surveillance: 'Surveillance'
+  surveillance: 'Surveillance',
+  vigilance: 'Vigilance KYV',
+  bloque: 'Bloqué KYV',
+  injecte: 'Injecté ERP',
+  ecart_favorable: 'Écart favorable',
+  a_negocier: 'À négocier',
+  non_justifie: 'Pièce manquante'
 }
 
 export const label = (s: string) => LABELS[s] || s
