@@ -84,4 +84,15 @@ describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => 
     expect(carbon.kgCo2e).toBeGreaterThan(0)
     expect(carbon.savedVsAirKg).toBeGreaterThan(0)
   })
+
+  it('vérifie la chaîne SHA-256 du journal et les réponses avancées de Maritalia Copilot', () => {
+    const state = useStore.getState()
+    for (let i = 0; i < state.audit.length - 1; i++) {
+      expect(state.audit[i].prevHash).toBe(state.audit[i + 1].hash)
+    }
+    const kyvRep = repondre('Screening KYV sanctions USD ?', state, 'dg')
+    expect(kyvRep.text).toContain('Screening KYV')
+    const co2Rep = repondre('Bilan carbone Scope 3 ?', state, 'client')
+    expect(co2Rep.text).toContain('Passeport Carbone Scope 3')
+  })
 })

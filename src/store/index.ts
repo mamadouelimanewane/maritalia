@@ -2,6 +2,10 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as S from '../data/seed'
 import { hash, nowIso, uid } from '../lib/format'
+import { appliquerActionEscale, devisPourEscale, type EscaleAction } from '../lib/escalePilote'
+import { updateTransitBlockers, type TransitBlockerAction } from '../lib/transitBlockers'
+import { activeContract, callFromOffer, FLEET_CONTRACTS, validAmount, validService, validVessel,
+  type CallRequest, type CommercialAction, type FleetContract } from '../lib/escaleCommercial'
 
 export interface Session {
   userId: string
@@ -29,6 +33,8 @@ interface Collections {
   formations: S.Formation[]
   audit: S.AuditEntry[]
   notifications: S.NotificationItem[]
+  callRequests: CallRequest[]
+  fleetContracts: FleetContract[]
 }
 
 type CollKey = keyof Collections
@@ -40,6 +46,9 @@ interface State extends Collections {
   login: (email: string, password: string) => { ok: boolean; error?: string }
   logout: () => void
   setToast: (t: string | null) => void
+  agirEscale: (id: string, action: EscaleAction) => boolean
+  agirBlocageTransit: (id: string, action: TransitBlockerAction) => boolean
+  agirCommercial: (action: CommercialAction) => boolean
   add: <K extends CollKey>(coll: K, item: Collections[K][number], label?: string) => void
   update: <K extends CollKey>(
     coll: K,
@@ -71,8 +80,10 @@ export const seed = (): Collections => ({
   inboxMessages: S.MARITIME_INBOX,
   suppliers: S.SUPPLIERS,
   formations: S.FORMATIONS,
-  audit: S.INITIAL_AUDIT,
-  notifications: S.INITIAL_NOTIFICATIONS
+  audit: [...S.INITIAL_AUDIT].reverse(),
+  notifications: S.INITIAL_NOTIFICATIONS,
+  callRequests: [],
+  fleetContracts: FLEET_CONTRACTS
 })
 
 export const useStore = create<State>()(
@@ -93,6 +104,134 @@ export const useStore = create<State>()(
 
       logout: () => set({ session: null }),
       setToast: (toast) => set({ toast }),
+
+      agirCommercial: (action) => {
+        const { session, callRequests, fleetContracts, users, portCalls, log, setToast } = get()
+        const at = nowIso()
+        const fail = (message: string) => {
+          setToast(message)
+          return false
+        }
+        const complete = (label: string, id: string) => {
+          log('Offres d’escale', label, id)
+          setToast(label)
+          return true
+        }
+        if (!session) return fail('Connectez-vous pour traiter une offre.')
+        const operations = session.role === 'consignation' || session.role === 'admin'
+        if (action.type === 'contract') {
+          const { clientId, name, from, until, vessels, rates } = action.contract
+          if (!operations || !users.some((user) => user.id === clientId && user.role === 'client') || !name.trim() ||
+            !Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(until)) || from > until ||
+            !vessels.length || !vessels.every(validVessel) || new Set(vessels.map((vessel) => vessel.imo)).size !== vessels.length ||
+            !Object.keys(rates).length || Object.values(rates).some((amount) => !validAmount(amount))) {
+            return fail('Vérifiez le client, les dates, les navires et les tarifs du contrat.')
+          }
+          const id = uid('CADRE')
+          set({ fleetContracts: [...fleetContracts, { ...action.contract, name: name.trim(), id }] })
+          return complete('Contrat-cadre enregistré', id)
+        }
+        if (action.type === 'request') {
+          const contract = fleetContracts.find((item) => item.id === action.contractId && item.clientId === session.userId &&
+            activeContract(item, action.eta))
+          const savedVessel = contract?.vessels.find((item) => item.imo === action.vessel.imo)
+          const vessel = savedVessel ?? action.vessel
+          const eta = Date.parse(action.eta)
+          const etd = Date.parse(action.etd)
+          if (session.role !== 'client' || !validVessel(vessel) || !Number.isFinite(eta) || !Number.isFinite(etd) ||
+            eta < Date.parse(at) || etd <= eta || (action.contractId && !savedVessel) ||
+            !action.needs.length || !action.needs.every(validService) || new Set(action.needs).size !== action.needs.length) {
+            return fail('Vérifiez le navire, la fenêtre d’escale et les services demandés.')
+          }
+          const id = uid('DEM')
+          set({ callRequests: [{
+            id, clientId: session.userId, owner: session.org.split(' / ')[0], vessel: { ...vessel, name: vessel.name.trim() },
+            eta: action.eta, etd: action.etd, needs: action.needs, notes: action.notes.trim(),
+            contractId: contract?.id, quotedRates: contract && { ...contract.rates }, createdAt: at
+          }, ...callRequests] })
+          return complete('Demande d’escale enregistrée', id)
+        }
+        const request = callRequests.find((item) => item.id === action.requestId)
+        if (!request) return fail('Demande introuvable.')
+        const offer = request.offer
+        const replaceRequest = (updated: CallRequest) => callRequests.map((item) => item.id === request.id ? updated : item)
+        if (action.type === 'offer') {
+          const expiry = Date.parse(action.validUntil)
+          if (!operations || offer?.decision === 'accepted' || !Number.isFinite(expiry) ||
+            expiry <= Date.parse(at) || expiry > Date.parse(request.eta) ||
+            action.lines.length !== request.needs.length || !request.needs.every((service) =>
+              action.lines.filter((line) => line.service === service && validAmount(line.amount) && !!line.availability.trim()).length === 1)) {
+            return fail('Confirmez un prix et une disponibilité par service. La validité doit précéder l’arrivée.')
+          }
+          set({ callRequests: replaceRequest({ ...request, offer: {
+            lines: action.lines, issuedAt: at, validUntil: action.validUntil
+          } }) })
+          return complete('Offre groupée soumise à l’armateur', request.id)
+        }
+        if (session.role !== 'client' || request.clientId !== session.userId || !offer || offer.decision ||
+          Date.parse(offer.validUntil) <= Date.parse(at)) return fail('Cette offre est arrivée à échéance ou a déjà été traitée.')
+        if (action.type === 'decline') {
+          set({ callRequests: replaceRequest({ ...request, offer: { ...offer, decision: 'declined', decidedAt: at } }) })
+          return complete('Offre refusée', request.id)
+        }
+        const callId = uid('ESC-DKR')
+        const call = callFromOffer(request, callId, at, session.name)
+        set({
+          portCalls: [{ ...call, hash: hash(callId) }, ...portCalls],
+          callRequests: replaceRequest({ ...request, offer: { ...offer, decision: 'accepted', decidedAt: at, callId } })
+        })
+        return complete('Offre acceptée et dossier d’escale créé', callId)
+      },
+
+      agirBlocageTransit: (id, action) => {
+        const { session, transitDossiers, update, setToast } = get()
+        const dossier = transitDossiers.find((item) => item.id === id)
+        const blockers = dossier && (session?.role === 'transit' || session?.role === 'admin')
+          ? updateTransitBlockers(dossier, action, nowIso()) : null
+        if (!blockers) {
+          setToast('Impossible de modifier ce blocage avec les informations fournies.')
+          return false
+        }
+        const label = action.type === 'ouvrir' ? 'Blocage d’enlèvement enregistré' : 'Blocage d’enlèvement levé'
+        update('transitDossiers', id, { blockers }, label)
+        setToast(label)
+        return true
+      },
+
+      agirEscale: (id, action) => {
+        const { session, portCalls, shipQuotes, update, log, setToast } = get()
+        const call = portCalls.find((item) => item.id === id)
+        if (action.type === 'soumettre' && action.quoteId) {
+          const { quoteId } = action
+          const quote = call && shipQuotes.find((item) => item.id === quoteId && devisPourEscale(item, call))
+          if (!quote || portCalls.some((item) => item.pilote?.services.some((service) => service.quoteId === quote.id))) {
+            setToast('Ce devis ShipSupply est indisponible pour cette escale.')
+            return false
+          }
+          action = { ...action, amount: quote.totalSale, label: `Avitaillement ${quote.id}` }
+        }
+        if (action.type === 'livrer') {
+          const { id: serviceId } = action
+          const linkedQuote = call?.pilote?.services.find((service) => service.id === serviceId)?.quoteId
+          if (linkedQuote) {
+            const quote = shipQuotes.find((item) => item.id === linkedQuote && item.status === 'livre')
+            if (!quote) {
+              setToast('Enregistrez d’abord la livraison dans ShipSupply.')
+              return false
+            }
+            action = { ...action, proof: quote.hash || quote.id }
+          }
+        }
+        const pilote = call && session ? appliquerActionEscale(call, action, session, nowIso()) : null
+        if (!pilote) {
+          setToast('Cette action est indisponible pour ce dossier ou ce profil.')
+          return false
+        }
+        update('portCalls', id, { pilote })
+        log('Maritalia Escale', pilote.history[0].action, id)
+        setToast(pilote.history[0].action)
+        return true
+      },
 
       add: (coll, item, label) => {
         set((s) => ({ [coll]: [item, ...(s[coll] as any[])] } as any))

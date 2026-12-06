@@ -12,6 +12,8 @@ import { Toast } from './ui'
 import { DialogHost, confirmer } from '../lib/dialog'
 import { Assistance } from './Assistance'
 import { dateTimeFr } from '../lib/format'
+import { PILOTE_ROLES } from '../lib/escalePilote'
+import { COMMERCIAL_ROLES } from '../lib/escaleCommercial'
 
 type Item = { to: string; label: string; icon: React.ReactNode; roles?: Role[]; end?: boolean }
 type Section = { title: string; items: Item[] }
@@ -41,6 +43,8 @@ export const NAV: Section[] = [
   {
     title: 'Consignation & Escales',
     items: [
+      { to: '/offres-escale', label: 'Offres d’escale et flotte', icon: <PenLine size={18} />, roles: COMMERCIAL_ROLES },
+      { to: '/escale-pilote', label: 'Maritalia Escale', icon: <Ship size={18} />, roles: PILOTE_ROLES },
       { to: '/escales', label: 'E-Escale (PDA / FDA / SOF)', icon: <Anchor size={18} />, roles: ['dg', 'consignation', 'admin'], end: true },
       { to: '/radar-ais', label: 'Radar AIS approche Dakar', icon: <Radar size={18} />, roles: ['dg', 'consignation', 'shipchandling', 'admin'] },
       { to: '/simulateur', label: 'Simulateur coûts escale', icon: <Calculator size={18} />, roles: INTERNE }

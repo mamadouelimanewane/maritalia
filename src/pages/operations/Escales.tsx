@@ -1,17 +1,34 @@
 import React, { useState } from 'react'
-import { Anchor, Plus, FileCheck2, Clock, Receipt, ArrowRight, Sparkles, Compass, MailCheck } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Anchor, Plus, FileCheck2, Receipt, ArrowRight, Sparkles, Compass, MailCheck, Download, Wallet, CheckCheck, Users } from 'lucide-react'
 import { useStore } from '../../store'
-import { Page, Card, Kpi, Badge, Modal, Field, useForm } from '../../components/ui'
+import { Page, Card, Kpi, Badge, Modal, Field, Tabs, useForm } from '../../components/ui'
 import { Qr, verifUrl } from '../../components/Qr'
-import { fcfa, hash, uid } from '../../lib/format'
+import { downloadCsv, fcfa, hash, uid } from '../../lib/format'
 import { auditPortCall, computeJitArrival } from '../../lib/innovations'
+
+const FORMALITES_DEFAUT = [
+  'Libre Pratique Santé Portuaire',
+  'Dépôt Manifeste Douane (GAINDE/ORBUS)',
+  'Inspection Immigration / PAF & Pass Marins',
+  'Bon de Pilotage & Remorquage Capitainerie',
+  'Collecte Déchets MARPOL & Avitaillement Eau'
+]
 
 export default function Escales() {
   const s = useStore()
-  const [selectedId, setSelectedId] = useState<string>(s.portCalls[0]?.id || '')
+  const [params] = useSearchParams()
+  const [selectedId, setSelectedId] = useState<string>(params.get('escale') || s.portCalls[0]?.id || '')
   const [openModal, setOpenModal] = useState(false)
   const [openAuditMail, setOpenAuditMail] = useState(false)
+  const [openCashModal, setOpenCashModal] = useState(false)
+  const [cashAmount, setCashAmount] = useState(1500000)
+  const [tab, setTab] = useState<'fda' | 'sof' | 'formalites'>('fda')
   const [sofText, setSofText] = useState('')
+  const [formalitesDone, setFormalitesDone] = useState<Record<string, string[]>>({
+    'ESC-DKR-26-041': ['Libre Pratique Santé Portuaire', 'Dépôt Manifeste Douane (GAINDE/ORBUS)', 'Bon de Pilotage & Remorquage Capitainerie'],
+    'ESC-DKR-26-042': FORMALITES_DEFAUT
+  })
   const { v: fCall, bind: bindCall, reset: resetCall } = useForm({
     vesselName: '',
     flag: 'Italie',
@@ -117,6 +134,56 @@ export default function Escales() {
     s.setToast(`FDA ${active.id} clôturé et scellé SHA-256`)
   }
 
+  const autoApproveSafeLines = () => {
+    if (!active || !auditReport) return
+    const safeIds = new Set(auditReport.lines.filter((l) => l.status === 'conforme' || l.status === 'ecart_favorable').map((l) => l.itemId))
+    s.update('portCalls', active.id, (c) => ({
+      items: c.items.map((it) => (safeIds.has(it.id) ? { ...it, verified: true, receiptRef: it.receiptRef || `AUTO-${it.id}` } : it))
+    }), `Auto-validation HarborLab ${active.id}`)
+    s.setToast(`${safeIds.size} ligne(s) conforme(s) validée(s) automatiquement !`)
+  }
+
+  const recordCashAdvance = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!active) return
+    const addAmt = Number(cashAmount) || 0
+    s.update('portCalls', active.id, (c) => ({ advanceReceived: c.advanceReceived + addAmt }), `Avance armateur +${addAmt} sur ${active.id}`)
+    s.setToast(`Avance de ${fcfa(addAmt)} enregistrée sur ${active.id} !`)
+    setOpenCashModal(false)
+  }
+
+  const exportFdaCsv = () => {
+    if (!active) return
+    downloadCsv(
+      `${active.id}_FDA.csv`,
+      active.items.map((it) => ({
+        Escale: active.id,
+        Navire: active.vesselName,
+        Rubrique: it.category,
+        Description: it.description,
+        PDA_FCFA: it.pdaAmount,
+        Reel_FCFA: it.actualAmount,
+        Piece: it.receiptRef || 'MANQUANTE',
+        Statut: it.verified ? 'VALIDE' : 'A_VERIFIER'
+      }))
+    )
+    s.setToast(`Compte d'escale ${active.id} exporté en CSV !`)
+  }
+
+  const toggleFormalite = (label: string) => {
+    if (!active) return
+    const current = formalitesDone[active.id] || []
+    const exists = current.includes(label)
+    const next = exists ? current.filter((x) => x !== label) : [...current, label]
+    setFormalitesDone((prev) => ({ ...prev, [active.id]: next }))
+    if (!exists) {
+      s.update('portCalls', active.id, (c) => ({
+        sof: [{ id: uid('S'), time: new Date().toISOString().slice(0, 16).replace('T', ' '), label: `Formalité validée : ${label}`, by: active.clerk }, ...c.sof]
+      }), `Formalité ${label} (${active.id})`)
+      s.setToast(`Formalité « ${label} » validée et ajoutée au SOF !`)
+    }
+  }
+
   const totalPda = active ? active.items.reduce((a, b) => a + b.pdaAmount, 0) : 0
   const totalFda = active ? active.items.reduce((a, b) => a + b.actualAmount, 0) : 0
   const auditReport = active ? auditPortCall(active) : null
@@ -166,18 +233,42 @@ export default function Escales() {
               title={<><Anchor size={16} /> {active.vesselName} ({active.id})</>}
               sub={`IMO ${active.imo} · Pavillon ${active.flag} · Boarding Clerk : ${active.clerk}`}
               right={
-                active.status !== 'clos' ? (
-                  <button className="btn btn-sm btn-lagoon" onClick={closeFda}><FileCheck2 size={14} /> Clôturer FDA</button>
-                ) : (
-                  <Badge s="clos" />
-                )
+                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                  <button className="btn btn-xs btn-secondary" onClick={() => setOpenCashModal(true)}><Wallet size={13} /> + Avance</button>
+                  <button className="btn btn-xs btn-secondary" onClick={exportFdaCsv}><Download size={13} /> CSV</button>
+                  {active.status !== 'clos' ? (
+                    <button className="btn btn-sm btn-lagoon" onClick={closeFda}><FileCheck2 size={14} /> Clôturer FDA</button>
+                  ) : (
+                    <Badge s="clos" />
+                  )}
+                    <Link className="btn btn-sm btn-secondary" to={`/escale-pilote?escale=${encodeURIComponent(active.id)}`}>Dossier partagé</Link>
+                </div>
               }
             >
               <div className="grid grid-3 mb">
                 <Kpi label="Proforma (PDA)" value={fcfa(totalPda, true)} color="#0B4F6C" />
-                <Kpi label="Total Réel / FDA" value={fcfa(totalFda, true)} color="#20BF9F" />
+                <Kpi label="Total Réel / FDA" value={fcfa(totalFda, true)} hint={`Avance reçue : ${fcfa(active.advanceReceived, true)}`} color="#20BF9F" />
                 <Kpi label="Solde à recouvrer" value={fcfa(totalFda - active.advanceReceived, true)} color="#d97706" />
               </div>
+
+              <Tabs
+                tabs={[
+                  { id: 'fda', label: 'Décompte PDA / FDA & Audit IA', count: active.items.length },
+                  { id: 'sof', label: 'SOF Mobile Quai', count: active.sof.length },
+                  { id: 'formalites', label: 'Formalités & Crew Change', count: (formalitesDone[active.id] || []).length }
+                ]}
+                active={tab}
+                onChange={(t) => setTab(t as any)}
+              />
+
+              {tab === 'fda' && (
+                <>
+                  <div className="row between mb" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <span className="small muted">Règle HarborLab : validez automatiquement les rubriques alignées sur le barème {active.port}.</span>
+                    <button className="btn btn-xs btn-secondary" onClick={autoApproveSafeLines}>
+                      <CheckCheck size={13} /> Auto-valider les rubriques conformes
+                    </button>
+                  </div>
 
               <div className="table-wrap">
                 <table className="table">
@@ -246,6 +337,45 @@ export default function Escales() {
                 </div>
                 <Qr value={verifUrl(active.hash)} size={72} label="Vérifier FDA" />
               </div>
+                </>
+              )}
+
+              {tab === 'sof' && (
+                <div style={{ marginTop: 8 }}>
+                  <form onSubmit={addSof} className="row mb" style={{ gap: 8 }}>
+                    <input className="search" style={{ flex: 1 }} value={sofText} onChange={(e) => setSofText(e.target.value)} placeholder="Ex: Fin débarquement & signature manifeste sortie…" />
+                    <button className="btn btn-sm" type="submit">Enregistrer <ArrowRight size={14} /></button>
+                  </form>
+                  <ul className="timeline">
+                    {active.sof.map((ev) => (
+                      <li key={ev.id} className="done">
+                        <div className="when">{ev.time} · {ev.by}</div>
+                        <div>{ev.label}</div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {tab === 'formalites' && (
+                <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
+                  <div className="small muted">
+                    <Users size={14} /> Cochez chaque formalité portuaire ou Crew Change : la validation horodate automatiquement le <b>Statement of Facts</b>.
+                  </div>
+                  {FORMALITES_DEFAUT.map((f) => {
+                    const checked = (formalitesDone[active.id] || []).includes(f)
+                    return (
+                      <label key={f} className="card row between" style={{ padding: '10px 14px', cursor: 'pointer' }}>
+                        <span className="row" style={{ gap: 10 }}>
+                          <input type="checkbox" checked={checked} onChange={() => toggleFormalite(f)} />
+                          <span style={{ fontWeight: checked ? 600 : 400 }}>{f}</span>
+                        </span>
+                        <Badge s={checked ? 'conforme' : 'en_attente'} />
+                      </label>
+                    )
+                  })}
+                </div>
+              )}
             </Card>
 
             {auditReport && jitInsight && (
@@ -275,23 +405,21 @@ export default function Escales() {
               </Card>
             )}
 
-            <Card title={<><Clock size={16} /> Statement of Facts (SOF Mobile)</>} sub="Journal chronologique saisi à quai">
-              <form onSubmit={addSof} className="row mb" style={{ gap: 8 }}>
-                <input className="search" style={{ flex: 1 }} value={sofText} onChange={(e) => setSofText(e.target.value)} placeholder="Ex: Fin débarquement & signature manifeste sortie…" />
-                <button className="btn btn-sm" type="submit">Enregistrer <ArrowRight size={14} /></button>
-              </form>
-              <ul className="timeline">
-                {active.sof.map((ev) => (
-                  <li key={ev.id} className="done">
-                    <div className="when">{ev.time} · {ev.by}</div>
-                    <div>{ev.label}</div>
-                  </li>
-                ))}
-              </ul>
-            </Card>
           </div>
         )}
       </div>
+
+      <Modal open={openCashModal} onClose={() => setOpenCashModal(false)} title={`Enregistrer une avance armateur — ${active?.id || ''}`}>
+        <form onSubmit={recordCashAdvance} style={{ display: 'grid', gap: 12 }}>
+          <Field label="Montant reçu par virement / Swift (FCFA) *">
+            <input required type="number" min={50000} value={cashAmount} onChange={(e) => setCashAmount(Number(e.target.value))} />
+          </Field>
+          <div className="row end" style={{ gap: 8 }}>
+            <button type="button" className="btn btn-secondary" onClick={() => setOpenCashModal(false)}>Annuler</button>
+            <button type="submit" className="btn">Enregistrer au crédit escale</button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={openModal} onClose={() => setOpenModal(false)} title="Générateur Automatique de PDA">
         <form onSubmit={createPda} className="form-grid">

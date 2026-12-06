@@ -5,6 +5,8 @@ import Layout, { RequireRole } from './components/Layout'
 import Landing from './pages/hub/Landing'
 import type { Role } from './data/seed'
 import { DialogHost } from './lib/dialog'
+import { PILOTE_ROLES } from './lib/escalePilote'
+import { COMMERCIAL_ROLES } from './lib/escaleCommercial'
 
 const Hub = lazy(() => import('./pages/hub/Hub'))
 const Connexion = lazy(() => import('./pages/hub/Connexion').then((m) => ({ default: m.Connexion })))
@@ -14,6 +16,9 @@ const Public = lazy(() => import('./pages/hub/Public'))
 const BureauDG = lazy(() => import('./pages/gouvernance/Bureau'))
 const Copilot = lazy(() => import('./pages/innovation/Copilot'))
 const Escales = lazy(() => import('./pages/operations/Escales'))
+const EscalePilote = lazy(() => import('./pages/operations/EscalePilote'))
+const EscaleCommercial = lazy(() => import('./pages/operations/EscaleCommercial'))
+const EscaleContestation = lazy(() => import('./pages/operations/EscaleContestation'))
 const ShipSupply = lazy(() => import('./pages/operations/ShipSupply'))
 const Transit = lazy(() => import('./pages/operations/Transit'))
 const Qhse = lazy(() => import('./pages/gouvernance/Qhse'))
@@ -71,6 +76,9 @@ export default function App() {
             <Route path="/pilotage/bureau" element={R(['dg', 'admin'], <BureauDG />)} />
             <Route path="/copilot" element={<Copilot />} />
             <Route path="/escales" element={R(['dg', 'consignation', 'admin'], <Escales />)} />
+            <Route path="/escale-pilote" element={R(PILOTE_ROLES, <EscalePilote />)} />
+            <Route path="/offres-escale" element={R(COMMERCIAL_ROLES, <EscaleCommercial />)} />
+            <Route path="/escale-pilote/:escale/contestation/:claim" element={R(['consignation', 'dg', 'admin'], <EscaleContestation />)} />
             <Route path="/shipsupply" element={R(['dg', 'shipchandling', 'consignation', 'admin'], <ShipSupply />)} />
             <Route path="/transit" element={R(['dg', 'transit', 'admin'], <Transit initialTab="dossiers" />)} />
             <Route path="/transit/lcl" element={R(['dg', 'transit', 'admin'], <Transit initialTab="dossiers" />)} />

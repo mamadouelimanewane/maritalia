@@ -1,18 +1,23 @@
 import React, { useState } from 'react'
 import {
   Ship, MessageCircle, CreditCard, AlertTriangle, ArrowRightCircle,
-  Plus, MailCheck, FileCheck2, Sparkles, Zap
+  Plus, MailCheck, FileCheck2, Sparkles, Zap, Search, Download, QrCode, ArrowUpRight
 } from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Kpi, Badge, Modal, Field, Tabs, useForm } from '../../components/ui'
-import { fcfa, hash, today, uid } from '../../lib/format'
-import { parseMaritimeMessage } from '../../lib/innovations'
+import { Qr, verifUrl } from '../../components/Qr'
+import { downloadCsv, fcfa, hash, today, uid } from '../../lib/format'
+import { computeCarbonFootprint, parseMaritimeMessage } from '../../lib/innovations'
+import TransitBlockers from './TransitBlockers'
 
 export default function Transit({ initialTab = 'dossiers' }: { initialTab?: string }) {
   const s = useStore()
   const [tab, setTab] = useState(initialTab)
+  const [searchQ, setSearchQ] = useState('')
+  const [modeFilter, setModeFilter] = useState('Tous')
   const [waPreview, setWaPreview] = useState('')
   const [openNew, setOpenNew] = useState(false)
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [rawInput, setRawInput] = useState(
     'Bonjour Maritalia, devis urgent pour MV Ocean Explorer (3400 GRT) à Dakar Môle 10 : 001105 x 90, 590210 x 15.'
   )
@@ -89,9 +94,71 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
     s.setToast(`Avis d'arrivée WhatsApp envoyé à ${d.clientName}`)
   }
 
+  const bulkRemindDemurrage = () => {
+    const urgents = s.transitDossiers.filter((d) => d.demurrageDaysLeft <= 2)
+    urgents.forEach((d) => s.update('transitDossiers', d.id, { whatsappNotified: true }))
+    s.log('Transit WhatsApp', `Relance groupée surestaries (${urgents.length} dossiers J≤2)`)
+    setWaPreview(
+      urgents.map((d) => `• ${d.clientName} (${d.clientPhone}) — ${d.id} : franchise J-${d.demurrageDaysLeft} (${fcfa(d.demurrageDailyRate || 50000)}/jour)`).join('\n')
+    )
+    s.setToast(`${urgents.length} alerte(s) WhatsApp surestaries envoyée(s) !`)
+  }
+
   const pay = (id: string, method: string) => {
     s.update('transitDossiers', id, { paymentStatus: 'payee', paymentMethod: method, badStatus: 'BAD Électronique Émis', stage: 'BAD Émis' }, `Paiement ${method} ${id}`)
     s.setToast(`Paiement ${method} validé → BAD Électronique libéré !`)
+  }
+
+  const convertRfq = (rfqId: string) => {
+    const r = s.rfqs.find((x) => x.id === rfqId)
+    if (!r) return
+    if (r.serviceType === 'Transit LCL' || r.serviceType === 'Fret Aérien') {
+      const id = r.serviceType === 'Fret Aérien' ? `MAR-AIR-2026-${3110 + s.transitDossiers.length}` : `ECU-DKR-2026-${8845 + s.transitDossiers.length}`
+      s.add('transitDossiers', {
+        id,
+        mode: r.serviceType === 'Fret Aérien' ? 'Fret Aérien (AIBD)' : 'Maritime LCL (ECU)',
+        containerOrLta: `RFQ-${r.id.slice(-3)}`,
+        clientName: r.companyName,
+        clientPhone: r.phone || '+221 77 000 00 00',
+        origin: 'Europe / International',
+        destination: r.port,
+        orbusRef: `ORB-2026-${44300 + s.transitDossiers.length}`,
+        badStatus: 'En attente',
+        stage: 'En douane ORBUS',
+        demurrageDaysLeft: 5,
+        demurrageDailyRate: 50000,
+        amountDue: r.estimatedValue || 650000,
+        paymentStatus: 'en_attente',
+        whatsappNotified: false,
+        eblRef: `DCSA-${id.slice(-4)}`,
+        eblStandard: 'DCSA 3.0',
+        eblStatus: 'eBL Émis',
+        predictiveEta: '2026-12-06 14:00',
+        iotTemp: '+20.0°C · OK',
+        weightTons: 3.5,
+        distanceKm: 4700,
+        hash: hash(id + r.companyName)
+      }, `Conversion RFQ ${r.id} → ${id}`)
+      s.update('rfqs', r.id, { status: 'devis' })
+      setTab('dossiers')
+      s.setToast(`RFQ ${r.id} convertie en dossier ORBUS ${id} !`)
+      return
+    }
+    const qId = `SHP-2026-${301 + s.shipQuotes.length}`
+    s.add('shipQuotes', {
+      id: qId,
+      vesselName: r.companyName,
+      port: r.port,
+      createdAt: today(),
+      totalCost: Math.round((r.estimatedValue || 1800000) * 0.74),
+      totalSale: r.estimatedValue || 1800000,
+      marginPct: 26,
+      status: 'devis',
+      hash: hash(`${qId}|${r.companyName}`),
+      lines: [{ impaCode: '001105', description: r.details.slice(0, 48), qty: 50, unitPrice: 36000, total: r.estimatedValue || 1800000 }]
+    }, `Conversion RFQ ${r.id} → ${qId}`)
+    s.update('rfqs', r.id, { status: 'devis' })
+    s.setToast(`RFQ ${r.id} convertie en devis ${qId} !`)
   }
 
   const injectFromText = (msgId: string | null, rawText: string, senderLabel: string) => {
@@ -188,12 +255,30 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
   const alertsCount = s.transitDossiers.filter((d) => d.demurrageDaysLeft <= 2).length
   const newInbox = s.inboxMessages.filter((m) => m.status === 'nouveau').length
   const liveParsed = parseMaritimeMessage(rawInput)
+  const filteredDossiers = s.transitDossiers.filter((d) => {
+    const okQ = !searchQ.trim() || `${d.id} ${d.clientName} ${d.containerOrLta} ${d.orbusRef} ${d.destination}`.toLowerCase().includes(searchQ.toLowerCase())
+    const okMode = modeFilter === 'Tous' || d.mode === modeFilter
+    return okQ && okMode
+  })
+  const detailDossier = s.transitDossiers.find((d) => d.id === detailId) || null
+  const detailCarbon = detailDossier ? computeCarbonFootprint(detailDossier) : null
+  const showBlockers = s.session && ['transit', 'dg', 'admin'].includes(s.session.role)
 
   return (
     <Page
       title="Cockpit Transit ORBUS, DCSA eBL & Inbox IA (SEDNA)"
       subtitle="Commissionnaire AGR-1999-099 : dédouanement ORBUS, connaissements électroniques DCSA eBL, extraction automatique d’e-mails/PDF et encaissement Wave/OM libérant le BAD."
-      actions={<button className="btn btn-sm" onClick={() => setOpenNew(true)}><Plus size={15} /> Nouveau Dossier / Lot LCL</button>}
+      actions={
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button className="btn btn-sm btn-secondary" onClick={() => { downloadCsv('maritalia_transit_orbus.csv', s.transitDossiers); s.setToast('Dossiers ORBUS exportés en CSV !') }}>
+            <Download size={14} /> CSV
+          </button>
+          <button className="btn btn-sm btn-lagoon" onClick={bulkRemindDemurrage}>
+            <MessageCircle size={14} /> Relancer surestaries J≤2
+          </button>
+          <button className="btn btn-sm" onClick={() => setOpenNew(true)}><Plus size={15} /> Nouveau Dossier</button>
+        </div>
+      }
     >
       <div className="grid grid-4 mb">
         <Kpi label="Dossiers actifs" value={s.transitDossiers.length} hint="ECU, FCL, AIBD & Mali" color="#0B4F6C" />
@@ -205,18 +290,20 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
       <Tabs
         tabs={[
           { id: 'dossiers', label: 'Dossiers ORBUS & DCSA eBL', count: s.transitDossiers.length },
+          ...(showBlockers ? [{ id: 'blocages', label: 'Blocages d’enlèvement' }] : []),
           { id: 'inbox', label: 'Inbox-to-ERP IA (SEDNA)', count: newInbox },
           { id: 'rfqs', label: 'Smart RFQ Entrantes', count: s.rfqs.length }
         ]}
         active={tab}
         onChange={setTab}
       />
+      {showBlockers && tab === 'blocages' && <TransitBlockers />}
 
       {waPreview && (
-        <div className="notice notice-ok mb" style={{ justifyContent: 'space-between' }}>
+        <div className="notice notice-ok mb" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
-            <b>Aperçu message WhatsApp Business envoyé :</b>
-            <div className="mono mt" style={{ marginTop: 4 }}>{waPreview}</div>
+            <b>Aperçu notification WhatsApp Business envoyée :</b>
+            <pre className="mono mt" style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{waPreview}</pre>
           </div>
           <button className="btn btn-xs btn-secondary" onClick={() => setWaPreview('')}>Fermer</button>
         </div>
@@ -224,6 +311,19 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
 
       {tab === 'dossiers' && (
         <Card>
+          <div className="row mb" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <div className="search" style={{ flex: 1, minWidth: 220 }}>
+              <Search size={14} color="#8a9bab" />
+              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Rechercher client, BL/LTA, conteneur ou ORBUS…" />
+            </div>
+            <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)' }}>
+              <option value="Tous">Tous modes</option>
+              <option value="Maritime LCL (ECU)">Maritime LCL (ECU)</option>
+              <option value="Maritime FCL">Maritime FCL</option>
+              <option value="Fret Aérien (AIBD)">Fret Aérien (AIBD)</option>
+              <option value="Corridor Mali">Corridor Mali</option>
+            </select>
+          </div>
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -238,7 +338,7 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                 </tr>
               </thead>
               <tbody>
-                {s.transitDossiers.map((d) => (
+                {filteredDossiers.map((d) => (
                   <tr key={d.id}>
                     <td>
                       <div className="bold">{d.id}</div>
@@ -264,9 +364,7 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                       <span className={`badge ${d.demurrageDaysLeft <= 2 ? 'badge-red' : 'badge-gray'}`}>
                         {d.demurrageDaysLeft <= 2 && <AlertTriangle size={12} />} J-{d.demurrageDaysLeft}
                       </span>
-                      {d.demurrageDailyRate && (
-                        <div className="small muted">{fcfa(d.demurrageDailyRate)}/j</div>
-                      )}
+                      {d.demurrageDailyRate && <div className="small muted">{fcfa(d.demurrageDailyRate)}/j</div>}
                     </td>
                     <td className="num bold">{fcfa(d.amountDue)}</td>
                     <td>
@@ -274,6 +372,9 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                       <div className="small muted">{d.badStatus}</div>
                     </td>
                     <td className="actions">
+                      <button className="btn btn-xs btn-secondary" onClick={() => setDetailId(d.id)} title="Checklist ORBUS & QR BAD">
+                        <QrCode size={13} /> Fiche
+                      </button>
                       <button className="btn btn-xs btn-secondary" onClick={() => advance(d.id)}><ArrowRightCircle size={13} /> Étape+</button>
                       {d.eblStatus !== 'eBL Surrendu' && (
                         <button className="btn btn-xs btn-secondary" onClick={() => surrenderEbl(d.id)} title="Remise connaissement électronique DCSA 3.0">
@@ -358,7 +459,7 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
           <div className="table-wrap">
             <table className="table">
               <thead>
-                <tr><th>Réf.</th><th>Service</th><th>Client</th><th>Port</th><th>Besoin</th><th>Statut</th></tr>
+                <tr><th>Réf.</th><th>Service</th><th>Client</th><th>Port</th><th>Besoin</th><th>Statut</th><th>Conversion</th></tr>
               </thead>
               <tbody>
                 {s.rfqs.map((r) => (
@@ -379,6 +480,11 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
                         <option value="clos">Clôturé</option>
                       </select>
                     </td>
+                    <td>
+                      <button className="btn btn-xs" onClick={() => convertRfq(r.id)}>
+                        <ArrowUpRight size={12} /> Convertir ERP
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -386,6 +492,39 @@ export default function Transit({ initialTab = 'dossiers' }: { initialTab?: stri
           </div>
         </Card>
       )}
+
+      <Modal open={!!detailDossier} onClose={() => setDetailId(null)} title={`Fiche Douane ORBUS & BAD — ${detailDossier?.id || ''}`}>
+        {detailDossier && detailCarbon && (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div className="row between">
+              <div>
+                <b>{detailDossier.clientName}</b> ({detailDossier.mode})
+                <div className="small muted">{detailDossier.containerOrLta} · {detailDossier.origin} → {detailDossier.destination}</div>
+              </div>
+              <Badge s={detailDossier.paymentStatus}>{detailDossier.badStatus}</Badge>
+            </div>
+            <div className="stepper">
+              {['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].map((st, idx) => {
+                const curr = ['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].indexOf(detailDossier.stage)
+                return <div key={st} className={`step ${idx < curr ? 'done' : idx === curr ? 'active' : ''}`} data-n={idx + 1}>{st}</div>
+              })}
+            </div>
+            <dl className="kv">
+              <dt>Référence ORBUS</dt><dd className="mono">{detailDossier.orbusRef}</dd>
+              <dt>Connaissement DCSA eBL</dt><dd>{detailDossier.eblRef || 'Standard'} ({detailDossier.eblStatus || 'En cours'})</dd>
+              <dt>Télémétrie IoT / ETA Prédictive</dt><dd>{detailDossier.iotTemp || 'Standard'} · {detailDossier.predictiveEta || 'En route'}</dd>
+              <dt>Empreinte Carbone Scope 3</dt><dd>{detailCarbon.kgCo2e} kg CO₂e ({detailCarbon.savedVsAirKg} kg évités vs aérien)</dd>
+            </dl>
+            <div className="row between" style={{ paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+              <div>
+                <div className="small muted">Empreinte BAD / Paiement SHA-256</div>
+                <div className="mono">{detailDossier.hash}</div>
+              </div>
+              <Qr value={verifUrl(detailDossier.hash)} size={68} label="BAD QR" />
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal open={openNew} onClose={() => setOpenNew(false)} title="Nouveau Dossier Transit / Dégroupage LCL">
         <form onSubmit={createDossier} className="form-grid">

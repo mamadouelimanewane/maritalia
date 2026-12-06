@@ -1,4 +1,6 @@
 import { hash } from '../lib/format'
+import type { EscalePilote } from '../lib/escalePilote'
+import type { TransitBlocker } from '../lib/transitBlockers'
 
 export type Role = 'dg' | 'consignation' | 'shipchandling' | 'transit' | 'qhse' | 'client' | 'admin'
 
@@ -87,6 +89,7 @@ export interface PortCall {
   items: PortCallItem[]
   sof: SofEvent[]
   hash: string
+  pilote?: EscalePilote
 }
 
 export interface ImpaItem {
@@ -145,6 +148,7 @@ export interface TransitDossier {
   stage: 'Manifesté' | 'En douane ORBUS' | 'BAD Émis' | 'En livraison' | 'Livré'
   demurrageDaysLeft: number
   demurrageDailyRate?: number
+  blockers?: TransitBlocker[]
   amountDue: number
   paymentStatus: 'en_attente' | 'payee'
   paymentMethod?: string

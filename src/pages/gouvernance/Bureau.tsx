@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { PenLine, Clock, Forward, FileText, CheckCircle2, Smartphone } from 'lucide-react'
+import { PenLine, Clock, Forward, FileText, CheckCircle2, Smartphone, Download } from 'lucide-react'
 import { useStore } from '../../store'
 import { Page, Card, Kpi, Modal } from '../../components/ui'
 import { Qr, verifUrl } from '../../components/Qr'
 import { decisionsDuJour, LIBELLES_DECISION, type DecisionProposee } from '../../lib/bureau'
-import { fcfa, today, uid, hash } from '../../lib/format'
+import { downloadCsv, fcfa, today, uid, hash } from '../../lib/format'
 
 const DIRECTIONS = ['Direction Consignation', 'Direction ShipSupply (Môle 10)', 'Direction Transit & ORBUS', 'Direction QHSE']
 const CODE_DEMO = '482913'
@@ -16,6 +16,7 @@ export default function Bureau() {
   const [lu, setLu] = useState<string | null>(null)
   const [aSigner, setASigner] = useState<DecisionProposee | null>(null)
   const [code, setCode] = useState('')
+  const [dgNote, setDgNote] = useState('')
   const [deleguer, setDeleguer] = useState<DecisionProposee | null>(null)
   const [imprimer, setImprimer] = useState<string | null>(null)
   const [, setTic] = useState(0)
@@ -55,17 +56,35 @@ export default function Bureau() {
   const signer = () => {
     if (!aSigner || code !== CODE_DEMO) return
     aSigner.executer(useStore.getState())
-    inscrire(aSigner, 'signe')
+    inscrire({
+      ...aSigner,
+      document: {
+        ...aSigner.document,
+        corps: dgNote.trim() ? `${aSigner.document.corps}\n\nDirective DG : ${dgNote.trim()}` : aSigner.document.corps
+      }
+    }, 'signe')
     s.setToast(`Signé & scellé SHA-256 : ${aSigner.document.titre}`)
     setASigner(null)
     setCode('')
+    setDgNote('')
     setLu(null)
   }
 
   return (
     <Page
       title="Bureau du Directeur général"
-      subtitle="Chaque matin, les décisions critiques (engagements financiers, clôtures FDA, relances surestaries, réappros Môle 10) sont préparées. Une signature exécute l'acte, notifie les services et inscrit l'empreinte au parapheur vérifiable par QR."
+      subtitle="Chaque matin, les décisions critiques (engagements > 500 000 FCFA, clôtures FDA, relances surestaries, réappros Môle 10) sont préparées. Une signature PIN scelle l'acte au parapheur QR."
+      actions={
+        <button
+          className="btn btn-sm btn-secondary"
+          onClick={() => {
+            downloadCsv('maritalia_parapheur_dg.csv', s.parapheur)
+            s.setToast('Parapheur DG exporté en CSV !')
+          }}
+        >
+          <Download size={14} /> Exporter Parapheur CSV
+        </button>
+      }
     >
       <div className="grid grid-4 mb">
         <Kpi label="Décisions à prendre" value={decisions.length} hint={`≈ ${Math.max(1, Math.round(decisions.length * 0.5))} min`} color="#0B4F6C" icon={<Smartphone size={18} />} />
@@ -168,9 +187,15 @@ export default function Bureau() {
         }
       >
         <p className="small muted mb">Document : <b>{aSigner?.document.titre}</b></p>
-        <div className="field">
-          <label>Code PIN de signature DG (Démo : 482913)</label>
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="482913" />
+        <div style={{ display: 'grid', gap: 10 }}>
+          <div className="field">
+            <label>Code PIN de signature DG (Démo : 482913)</label>
+            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="482913" />
+          </div>
+          <div className="field">
+            <label>Directive / Annotation DG (optionnel)</label>
+            <input value={dgNote} onChange={(e) => setDgNote(e.target.value)} placeholder="Ex: Bon pour exécution sous réserve contrôle 4-Way" />
+          </div>
         </div>
       </Modal>
 

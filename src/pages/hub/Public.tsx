@@ -6,6 +6,7 @@ import { Badge, Card, Field, Tabs, useForm } from '../../components/ui'
 import { MapView, STATUS_COLORS } from '../../components/MapView'
 import { CopilotFlottant } from '../../components/CopilotFlottant'
 import { downloadCsv, today } from '../../lib/format'
+import { computeCarbonFootprint } from '../../lib/innovations'
 
 const MODULES_PUBLICS = [
   { id: 'tracking', titre: 'Suivi BL / LTA / Escale', desc: 'Suivre votre conteneur ECU, lettre de transport ou navire en temps réel.', icon: <Search size={24} />, couleur: '#0B4F6C' },
@@ -41,7 +42,10 @@ export default function Public() {
   const verifiedAudit = hTrim ? s.audit.find((a) => a.hash.toLowerCase() === hTrim) : undefined
   const verifiedCall = hTrim ? s.portCalls.find((c) => c.hash.toLowerCase() === hTrim) : undefined
   const verifiedParapheur = hTrim ? s.parapheur.find((p) => (p.hash || '').toLowerCase() === hTrim) : undefined
-  const matchVerified = verifiedAudit || verifiedCall || verifiedParapheur
+  const verifiedQuote = hTrim ? s.shipQuotes.find((q) => q.hash.toLowerCase() === hTrim) : undefined
+  const verifiedTransit = hTrim ? s.transitDossiers.find((d) => d.hash.toLowerCase() === hTrim) : undefined
+  const verifiedKyv = hTrim ? s.aisVessels.find((v) => (v.kyvCertificateHash || '').toLowerCase() === hTrim) : undefined
+  const matchVerified = verifiedAudit || verifiedCall || verifiedParapheur || verifiedQuote || verifiedTransit || verifiedKyv
 
   const submitRfq = (e: React.FormEvent) => {
     e.preventDefault()
@@ -126,23 +130,30 @@ export default function Public() {
               ))}
             </div>
             <div style={{ display: 'grid', gap: 12 }}>
-              {matchedDossiers.map((d) => (
-                <div key={d.id} className="card" style={{ borderLeft: '4px solid var(--ocean)' }}>
-                  <div className="row between">
-                    <div>
-                      <div className="small bold" style={{ color: 'var(--ocean)' }}>{d.mode} · {d.orbusRef}</div>
-                      <b>{d.id}</b> · <span className="muted">{d.origin} → {d.destination}</span>
+              {matchedDossiers.map((d) => {
+                const carbon = computeCarbonFootprint(d)
+                return (
+                  <div key={d.id} className="card" style={{ borderLeft: '4px solid var(--ocean)' }}>
+                    <div className="row between">
+                      <div>
+                        <div className="small bold" style={{ color: 'var(--ocean)' }}>{d.mode} · {d.orbusRef}</div>
+                        <b>{d.id}</b> · <span className="muted">{d.origin} → {d.destination}</span>
+                      </div>
+                      <div className="row" style={{ gap: 6 }}>
+                        {d.eblStatus && <span className="badge badge-ocean">{d.eblStatus}</span>}
+                        <span className="badge badge-green">{carbon.kgCo2e} kg CO₂e</span>
+                        <Badge s={d.paymentStatus}>{d.badStatus}</Badge>
+                      </div>
                     </div>
-                    <Badge s={d.paymentStatus}>{d.badStatus}</Badge>
+                    <div className="stepper mt">
+                      {['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].map((st, idx) => {
+                        const curr = ['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].indexOf(d.stage)
+                        return <div key={st} className={`step ${idx < curr ? 'done' : idx === curr ? 'active' : ''}`} data-n={idx + 1}>{st}</div>
+                      })}
+                    </div>
                   </div>
-                  <div className="stepper mt">
-                    {['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].map((st, idx) => {
-                      const curr = ['Manifesté', 'En douane ORBUS', 'BAD Émis', 'En livraison', 'Livré'].indexOf(d.stage)
-                      return <div key={st} className={`step ${idx < curr ? 'done' : idx === curr ? 'active' : ''}`} data-n={idx + 1}>{st}</div>
-                    })}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
               {matchedCalls.map((c) => (
                 <div key={c.id} className="card" style={{ borderLeft: '4px solid var(--lagoon)' }}>
                   <div className="row between">
@@ -218,9 +229,11 @@ export default function Public() {
 
         {tab === 'verifier' && (
           <Card title="Vérification cryptographique d'un document Maritalia" sub="Saisissez l’empreinte SHA-256 affichée sur un FDA, un e-BDN ou un acte du Parapheur DG">
-            <div className="row mb" style={{ gap: 8 }}>
-              <input className="search mono" style={{ flex: 1 }} value={hashInput} onChange={(e) => setHashInput(e.target.value)} placeholder="Empreinte 16 caractères..." />
-              <button className="btn btn-xs btn-secondary" onClick={() => setHashInput(s.audit[0]?.hash || '')}>Tester dernière entrée</button>
+            <div className="row mb" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <input className="search mono" style={{ flex: 1, minWidth: 220 }} value={hashInput} onChange={(e) => setHashInput(e.target.value)} placeholder="Empreinte 16 caractères..." />
+              <button className="btn btn-xs btn-secondary" onClick={() => setHashInput(s.audit[0]?.hash || '')}>Tester Journal Audit</button>
+              <button className="btn btn-xs btn-secondary" onClick={() => setHashInput(s.shipQuotes[1]?.hash || '')}>Tester e-BDN</button>
+              <button className="btn btn-xs btn-secondary" onClick={() => setHashInput(s.aisVessels[0]?.kyvCertificateHash || '')}>Tester Certificat KYV</button>
             </div>
             {matchVerified ? (
               <div className="notice notice-ok">

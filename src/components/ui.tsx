@@ -271,7 +271,7 @@ export const Stepper: React.FC<{ steps: string[]; current: number }> = ({ steps,
 
 export const useForm = <T extends Record<string, any>>(init: T) => {
   const [v, setV] = useState<T>(init)
-  const bind = (k: keyof T) => ({
+  const bind = <K extends keyof T>(k: K) => ({
     value: v[k] ?? '',
     onChange: (e: React.ChangeEvent<any>) => setV({ ...v, [k]: e.target.type === 'number' ? Number(e.target.value) : e.target.value })
   })

@@ -1,11 +1,12 @@
-import React from 'react'
-import { ShieldCheck, Lock, Check, X } from 'lucide-react'
+import React, { useState } from 'react'
+import { ShieldCheck, Lock, Check, X, Download, AlertTriangle } from 'lucide-react'
 import { useStore } from '../../store'
-import { Page, Card, Badge, Field, useForm } from '../../components/ui'
-import { fcfa, today } from '../../lib/format'
+import { Page, Card, Kpi, Badge, Field, useForm } from '../../components/ui'
+import { downloadCsv, fcfa, today } from '../../lib/format'
 
 export default function Qhse() {
   const s = useStore()
+  const [isoFilter, setIsoFilter] = useState('Toutes')
   const { v: fApp, bind: bApp, reset: rApp } = useForm({ department: 'Consignation', title: '', requester: 'Moustapha Mbodj', amount: 0, justification: '' })
   const { v: fQhse, bind: bQhse, reset: rQhse } = useForm({ isoStandard: 'ISO 45001:2018', recordType: 'Audit Terrain', site: 'Môle 10', title: '', severity: 'conforme', reportedBy: 'Fatou Gueye' })
 
@@ -51,14 +52,37 @@ export default function Qhse() {
       date: today()
     }, `Fiche QHSE ${id}`)
     rQhse()
-    s.setToast(`Fiche ${id} enregistrée`)
+    s.setToast(`Fiche ${id} enregistrée au registre Triple ISO`)
   }
+
+  const closeWithCapa = (id: string, title: string) => {
+    s.update('qhseRecords', id, { status: 'clos', title: `${title} [CAPA vérifiée]` }, `Clôture CAPA ${id}`)
+    s.setToast(`Action corrective vérifiée : fiche ${id} clôturée !`)
+  }
+
+  const closedCount = s.qhseRecords.filter((r) => r.status === 'clos').length
+  const openCount = s.qhseRecords.length - closedCount
+  const conformityRate = s.qhseRecords.length ? Math.round((closedCount / s.qhseRecords.length) * 100) : 100
+  const pendingVisas = s.dgApprovals.filter((a) => a.status === 'en_attente').length
+  const filteredQhse = isoFilter === 'Toutes' ? s.qhseRecords : s.qhseRecords.filter((r) => r.isoStandard === isoFilter)
 
   return (
     <Page
       title="Portail QHSE « Triple ISO » & Contrôle Interne DG"
-      subtitle="ISO 9001:2015, ISO 14001:2015 & ISO 45001:2018 Offshore-Ready, circuit d’approbation financière Direction Générale et piste d’audit."
+      subtitle="ISO 9001:2015, ISO 14001:2015 & ISO 45001:2018 Offshore-Ready, circuit d’approbation financière Direction Générale et suivi CAPA."
+      actions={
+        <button className="btn btn-sm btn-secondary" onClick={() => { downloadCsv('maritalia_qhse_triple_iso.csv', s.qhseRecords); s.setToast('Registre QHSE Triple ISO exporté !') }}>
+          <Download size={14} /> Exporter Registre ISO CSV
+        </button>
+      }
     >
+      <div className="grid grid-4 mb">
+        <Kpi label="Taux conformité / clôture" value={`${conformityRate} %`} color="#16a34a" icon={<ShieldCheck size={18} />} />
+        <Kpi label="Fiches ISO clôturées" value={`${closedCount} / ${s.qhseRecords.length}`} color="#0B4F6C" />
+        <Kpi label="CAPA / Écarts ouverts" value={openCount} color={openCount > 0 ? '#d97706' : '#16a34a'} icon={<AlertTriangle size={18} />} />
+        <Kpi label="Visas DG en attente" value={pendingVisas} hint="Contrôle interne engagements" color="#7c3aed" icon={<Lock size={18} />} />
+      </div>
+
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
         <Card title={<><Lock size={16} /> Circuit de Validation Financière DG</>} sub="Traçabilité complète des engagements">
           <div style={{ display: 'grid', gap: 10 }}>
@@ -103,9 +127,20 @@ export default function Qhse() {
           </form>
         </Card>
 
-        <Card title={<><ShieldCheck size={16} /> Registre QHSE Triple ISO</>} sub="Audits terrain, non-conformités & habilitations Offshore">
+        <Card
+          title={<><ShieldCheck size={16} /> Registre QHSE Triple ISO</>}
+          sub="Audits terrain, non-conformités, CAPA & habilitations Offshore"
+          right={
+            <select value={isoFilter} onChange={(e) => setIsoFilter(e.target.value)} style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12 }}>
+              <option value="Toutes">Toutes normes</option>
+              <option value="ISO 9001:2015">ISO 9001:2015</option>
+              <option value="ISO 14001:2015">ISO 14001:2015</option>
+              <option value="ISO 45001:2018">ISO 45001:2018</option>
+            </select>
+          }
+        >
           <div style={{ display: 'grid', gap: 10 }}>
-            {s.qhseRecords.map((r) => (
+            {filteredQhse.map((r) => (
               <div key={r.id} className="card" style={{ padding: 14 }}>
                 <div className="row between">
                   <div>
@@ -116,7 +151,9 @@ export default function Qhse() {
                   <div style={{ textAlign: 'right' }}>
                     <Badge s={r.status} />
                     {r.status !== 'clos' && (
-                      <div className="mt"><button className="btn btn-xs btn-secondary" onClick={() => s.update('qhseRecords', r.id, { status: 'clos' }, `Clôture ${r.id}`)}>Clôturer</button></div>
+                      <div className="mt">
+                        <button className="btn btn-xs btn-secondary" onClick={() => closeWithCapa(r.id, r.title)}>Clôturer CAPA</button>
+                      </div>
                     )}
                   </div>
                 </div>

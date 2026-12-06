@@ -7,10 +7,11 @@ import { downloadCsv, fcfa, today } from '../../lib/format'
 import { computeCarbonFootprint } from '../../lib/innovations'
 
 export function CartePorts() {
-  const ports = useStore((s) => s.ports)
+  const s = useStore()
+  const ports = s.ports
   return (
     <Page title="Carte SIG des Implantations Maritalia" subtitle="Port Autonome de Dakar (Môle 10 & Base SSB), Sendou, AIBD, Ziguinchor et Saint-Louis.">
-      <Card>
+      <Card className="mb">
         <MapView
           center={[14.55, -16.85]}
           zoom={7}
@@ -36,33 +37,25 @@ export function CartePorts() {
           }))}
         />
       </Card>
-    </Page>
-  )
-}
-
-export function ContenuLocal() {
-  const suppliers = useStore((s) => s.suppliers)
-  const totalVol = suppliers.reduce((a, b) => a + b.annualVolumeFcfa, 0)
-  return (
-    <Page title="Fournisseurs Locaux & Contenu Local" subtitle="Écosystème de sous-traitants sénégalais qualifiés pour le shipchandling Môle 10 et la logistique offshore.">
-      <div className="grid grid-3 mb">
-        <Kpi label="Fournisseurs qualifiés" value={suppliers.length} color="#20BF9F" icon={<Store size={18} />} />
-        <Kpi label="Conformes ISO" value={`${suppliers.filter((x) => x.isoCompliant).length} / ${suppliers.length}`} color="#16a34a" />
-        <Kpi label="Volume annuel local" value={fcfa(totalVol, true)} color="#0B4F6C" />
-      </div>
-      <Card>
+      <Card title="Référentiel des Sites & Capacités Opérationnelles">
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Entreprise</th><th>Spécialité</th><th>Localisation</th><th>Note</th><th>Conformité ISO</th><th className="num">Volume annuel</th></tr></thead>
+            <thead><tr><th>Code</th><th>Implantation</th><th>Type</th><th>Services couverts</th><th>Statut</th></tr></thead>
             <tbody>
-              {suppliers.map((sup) => (
-                <tr key={sup.id}>
-                  <td className="bold">{sup.name}</td>
-                  <td>{sup.specialty}</td>
-                  <td>{sup.city}</td>
-                  <td>⭐ {sup.rating}/5</td>
-                  <td>{sup.isoCompliant ? <span className="badge badge-green">Conforme</span> : <span className="badge badge-amber">En audit</span>}</td>
-                  <td className="num bold">{fcfa(sup.annualVolumeFcfa)}</td>
+              {ports.map((p) => (
+                <tr key={p.id}>
+                  <td className="mono bold">{p.code}</td>
+                  <td><b>{p.name}</b></td>
+                  <td>{p.type}</td>
+                  <td className="small">{p.services.join(' · ')}</td>
+                  <td>
+                    <button
+                      className={`btn btn-xs ${p.status === 'actif' ? 'btn-lagoon' : 'btn-secondary'}`}
+                      onClick={() => s.update('ports', p.id, { status: p.status === 'actif' ? 'surveillance' : 'actif' }, `Statut SIG ${p.code}`)}
+                    >
+                      {p.status === 'actif' ? 'Actif' : 'Surveillance'}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -73,20 +66,134 @@ export function ContenuLocal() {
   )
 }
 
-export function Academie() {
-  const formations = useStore((s) => s.formations)
+export function ContenuLocal() {
+  const s = useStore()
+  const suppliers = s.suppliers
+  const [isoOnly, setIsoOnly] = useState(false)
+  const { v: fSup, bind: bSup, reset: rSup } = useForm({ name: '', specialty: '', city: 'Dakar', annualVolumeFcfa: 45000000 })
+
+  const totalVol = suppliers.reduce((a, b) => a + b.annualVolumeFcfa, 0)
+  const isoVol = suppliers.filter((x) => x.isoCompliant).reduce((a, b) => a + b.annualVolumeFcfa, 0)
+  const localContentRate = totalVol > 0 ? Math.round((isoVol / totalVol) * 100) : 0
+  const list = isoOnly ? suppliers.filter((x) => x.isoCompliant) : suppliers
+
+  const addSupplier = (e: React.FormEvent) => {
+    e.preventDefault()
+    const id = `SUP-${suppliers.length + 1}`
+    s.add('suppliers', {
+      id,
+      name: fSup.name,
+      specialty: fSup.specialty,
+      city: fSup.city,
+      isoCompliant: true,
+      rating: 4.5,
+      annualVolumeFcfa: Number(fSup.annualVolumeFcfa) || 45000000
+    }, `Qualification fournisseur ${fSup.name}`)
+    rSup()
+    s.setToast(`Fournisseur sénégalais ${fSup.name} qualifié !`)
+  }
+
   return (
-    <Page title="Académie Portuaire Maritalia" subtitle="Montée en compétences continue des équipes sur ORBUS INFINITY, IMPA/ISSA et sécurité ISO 45001.">
+    <Page
+      title="Fournisseurs Locaux & Contenu Local (Loi Sénégal)"
+      subtitle="Écosystème de sous-traitants sénégalais qualifiés pour le shipchandling Môle 10, le corridor Mali et les exigences Offshore Oil & Gas."
+    >
+      <div className="grid grid-3 mb">
+        <Kpi label="Fournisseurs qualifiés" value={suppliers.length} color="#20BF9F" icon={<Store size={18} />} />
+        <Kpi label="Part Contenu Local ISO" value={`${localContentRate} %`} hint={`${suppliers.filter((x) => x.isoCompliant).length} / ${suppliers.length} conformes`} color="#16a34a" />
+        <Kpi label="Volume annuel local" value={fcfa(totalVol, true)} color="#0B4F6C" />
+      </div>
+      <div className="grid grid-2" style={{ gridTemplateColumns: '1.6fr 1fr', alignItems: 'start' }}>
+        <Card
+          title="Répertoire qualifié & Audits ISO"
+          right={
+            <label className="small row" style={{ gap: 6, cursor: 'pointer' }}>
+              <input type="checkbox" checked={isoOnly} onChange={(e) => setIsoOnly(e.target.checked)} />
+              Conformes ISO uniquement
+            </label>
+          }
+        >
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Entreprise</th><th>Spécialité</th><th>Localisation</th><th>Note</th><th>Conformité ISO</th><th className="num">Volume annuel</th></tr></thead>
+              <tbody>
+                {list.map((sup) => (
+                  <tr key={sup.id}>
+                    <td className="bold">{sup.name}</td>
+                    <td>{sup.specialty}</td>
+                    <td>{sup.city}</td>
+                    <td>⭐ {sup.rating}/5</td>
+                    <td>
+                      <button
+                        className={`btn btn-xs ${sup.isoCompliant ? 'btn-lagoon' : 'btn-secondary'}`}
+                        onClick={() => s.update('suppliers', sup.id, { isoCompliant: !sup.isoCompliant }, `Audit fournisseur ${sup.name}`)}
+                      >
+                        {sup.isoCompliant ? 'Conforme ISO' : 'En audit'}
+                      </button>
+                    </td>
+                    <td className="num bold">{fcfa(sup.annualVolumeFcfa)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card title="Qualifier un fournisseur local">
+          <form onSubmit={addSupplier} style={{ display: 'grid', gap: 10 }}>
+            <Field label="Raison sociale *"><input required {...bSup('name')} placeholder="Ex: Dakar Froid Transport SARL" /></Field>
+            <Field label="Spécialité *"><input required {...bSup('specialty')} placeholder="Ex: Avitaillement eau & vivres" /></Field>
+            <Field label="Ville / Zone"><input {...bSup('city')} /></Field>
+            <Field label="Volume annuel estimé (FCFA)"><input type="number" {...bSup('annualVolumeFcfa')} /></Field>
+            <button type="submit" className="btn btn-sm">Enregistrer &amp; Certifier</button>
+          </form>
+        </Card>
+      </div>
+    </Page>
+  )
+}
+
+export function Academie() {
+  const s = useStore()
+  const formations = s.formations
+  return (
+    <Page title="Académie Portuaire Maritalia" subtitle="Montée en compétences continue des équipes sur ORBUS INFINITY, IMPA/ISSA, KYV et sécurité ISO 45001.">
       <div className="grid grid-2">
         {formations.map((f) => {
-          const rate = Math.round((f.certified / f.enrolled) * 100)
+          const rate = Math.min(100, Math.round((f.certified / f.enrolled) * 100))
           return (
-            <Card key={f.id} title={<><GraduationCap size={16} /> {f.title}</>} sub={`${f.domain} · ${f.durationHours}h`}>
+            <Card
+              key={f.id}
+              title={<><GraduationCap size={16} /> {f.title}</>}
+              sub={`${f.domain} · ${f.durationHours}h`}
+              right={<span className="badge badge-ocean">{rate} % certifiés</span>}
+            >
               <div className="row between small mb">
                 <span>Inscrits : <b>{f.enrolled}</b></span>
                 <span>Certifiés : <b>{f.certified}</b></span>
               </div>
               <Progress value={rate} label />
+              <div className="row end mt" style={{ gap: 6 }}>
+                <button
+                  className="btn btn-xs btn-secondary"
+                  onClick={() => {
+                    s.update('formations', f.id, { enrolled: f.enrolled + 1 }, `Inscription ${f.id}`)
+                    s.setToast(`Nouvel inscrit ajouté à « ${f.domain} »`)
+                  }}
+                >
+                  +1 Inscrit
+                </button>
+                <button
+                  className="btn btn-xs btn-lagoon"
+                  disabled={f.certified >= f.enrolled}
+                  onClick={() => {
+                    s.update('formations', f.id, { certified: Math.min(f.enrolled, f.certified + 1) }, `Certification ${f.id}`)
+                    s.setToast(`Certification délivrée sur « ${f.domain} » !`)
+                  }}
+                >
+                  Certifier +1
+                </button>
+              </div>
             </Card>
           )
         })}

@@ -6,12 +6,12 @@ import { Md } from '../../components/Markdown'
 import { repondre } from '../../lib/copilot'
 
 const SUGGESTIONS = [
-  'Situation des escales PDA/FDA ?',
+  'Situation et Audit IA HarborLab des escales ?',
+  'Screening KYV & navires bloqués sanctions USD ?',
+  'Inbox SEDNA & connaissements DCSA eBL ?',
+  'Empreinte Carbone Scope 3 des dossiers ?',
   'Quels stocks IMPA sont en alerte au Môle 10 ?',
-  'Quel est le statut du dossier ECU-DKR-2026-8841 ?',
-  'Quelles opportunités navires sur le Radar AIS ?',
-  'Combien de décisions attendent au Bureau DG ?',
-  'Quel est l’état QHSE Triple ISO ?'
+  'Combien de décisions attendent au Bureau DG ?'
 ]
 
 export default function Copilot() {
