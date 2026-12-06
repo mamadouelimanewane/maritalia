@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useStore } from './store'
 import Layout, { RequireRole } from './components/Layout'
+import { Toast } from './components/ui'
 import Landing from './pages/hub/Landing'
 import type { Role } from './data/seed'
 import { DialogHost } from './lib/dialog'
@@ -96,6 +97,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      <Toast />
     </BrowserRouter>
   )
 }

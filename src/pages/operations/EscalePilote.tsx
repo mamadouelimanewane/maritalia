@@ -47,15 +47,17 @@ export default function EscalePilote() {
       )}
       {calls.length > 0 ? (
         <>
-          <label htmlFor="escale-pilote">Dossier d’escale</label>
-          <select id="escale-pilote" value={call.id} onChange={(event) => setSelected(event.target.value)}>
-            {calls.map((item) => {
-              const resume = resumeEscale(item)
-              const blockers = resume.pending.length + resume.missing.length + resume.unbilled.length + resume.requestedOptions.length
-              const status = dossierEscale(item).closing ? 'Compte validé' : blockers ? `${blockers} point(s) à traiter` : 'Compte ouvert'
-              return <option key={item.id} value={item.id}>{item.vesselName} · {item.id} · {status}</option>
-            })}
-          </select>
+          <div className="field" style={{ maxWidth: 520, marginTop: 12 }}>
+            <label htmlFor="escale-pilote">Dossier d’escale</label>
+            <select id="escale-pilote" value={call.id} onChange={(event) => setSelected(event.target.value)}>
+              {calls.map((item) => {
+                const resume = resumeEscale(item)
+                const blockers = resume.pending.length + resume.missing.length + resume.unbilled.length + resume.requestedOptions.length
+                const status = dossierEscale(item).closing ? 'Compte validé' : blockers ? `${blockers} point(s) à traiter` : 'Compte ouvert'
+                return <option key={item.id} value={item.id}>{item.vesselName} · {item.id} · {status}</option>
+              })}
+            </select>
+          </div>
           <EscaleDossier key={call.id} call={call} role={session?.role} act={act} />
         </>
       ) : <Card title="Aucune escale attribuée"><p>Les escales associées à votre compte apparaîtront ici.</p></Card>}

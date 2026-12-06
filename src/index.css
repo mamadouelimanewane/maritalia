@@ -2345,3 +2345,69 @@ table.table {
   }
 }
 
+/* ---------- Production Forms, Controls & Aliases ---------- */
+.btn-primary {
+  background: var(--ocean);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--ocean-dark);
+}
+.card label:not(.row) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.card label > input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.card label > select,
+.card label > textarea,
+.content > select,
+.card > select {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13.5px;
+  background: #fff;
+  color: var(--text);
+  font-weight: 400;
+}
+.card label > input:focus,
+.card label > select:focus,
+.card label > textarea:focus {
+  outline: 2px solid rgba(11, 79, 108, 0.25);
+  border-color: var(--ocean);
+}
+.card details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+}
+.card details + details {
+  margin-top: 8px;
+}
+.card details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+}
+.card details[open] > summary {
+  margin-bottom: 8px;
+}
+.card fieldset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.card fieldset legend {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  color: var(--ocean);
+}
+

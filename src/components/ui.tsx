@@ -256,7 +256,7 @@ export const Toast: React.FC = () => {
     }
   }, [toast, setToast])
   if (!toast) return null
-  return <div className="toast">{toast}</div>
+  return <div className="toast" role="status" aria-live="polite">{toast}</div>
 }
 
 export const Stepper: React.FC<{ steps: string[]; current: number }> = ({ steps, current }) => (

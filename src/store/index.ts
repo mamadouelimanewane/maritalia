@@ -63,7 +63,7 @@ interface State extends Collections {
   reset: () => void
 }
 
-const SEED_VERSION = 2
+const SEED_VERSION = 3
 
 export const seed = (): Collections => ({
   users: S.USERS,
@@ -286,7 +286,20 @@ export const useStore = create<State>()(
     {
       name: 'maritalia-digital-v1',
       version: SEED_VERSION,
-      migrate: (persisted: any, v) => (v !== SEED_VERSION ? { ...seed(), session: persisted?.session || null, version: SEED_VERSION } : persisted)
+      migrate: (persisted: any, v) => {
+        const base = seed()
+        if (v !== SEED_VERSION || !persisted || typeof persisted !== 'object') {
+          return { ...base, session: persisted?.session || null, version: SEED_VERSION }
+        }
+        return {
+          ...base,
+          ...persisted,
+          callRequests: Array.isArray(persisted.callRequests) ? persisted.callRequests : base.callRequests,
+          fleetContracts: Array.isArray(persisted.fleetContracts) ? persisted.fleetContracts : base.fleetContracts,
+          inboxMessages: Array.isArray(persisted.inboxMessages) ? persisted.inboxMessages : base.inboxMessages,
+          version: SEED_VERSION
+        }
+      }
     }
   )
 )

@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /pilotage/
+Disallow: /admin/
+Disallow: /interne/
+Disallow: /war-room
+Disallow: /observatoire

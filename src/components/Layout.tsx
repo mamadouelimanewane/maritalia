@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import { useStore } from '../store'
 import { ROLE_LABELS, type Role } from '../data/seed'
-import { Toast } from './ui'
 import { DialogHost, confirmer } from '../lib/dialog'
 import { Assistance } from './Assistance'
 import { dateTimeFr } from '../lib/format'
@@ -379,7 +378,6 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
-      <Toast />
       <DialogHost />
       <Assistance />
     </div>

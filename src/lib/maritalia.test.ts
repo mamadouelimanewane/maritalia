@@ -95,4 +95,17 @@ describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => 
     const co2Rep = repondre('Bilan carbone Scope 3 ?', state, 'client')
     expect(co2Rep.text).toContain('Passeport Carbone Scope 3')
   })
+
+  it('gère les collections étendues et la journalisation SHA-256 dans le store', () => {
+    const state = useStore.getState()
+    expect(Array.isArray(state.inboxMessages)).toBe(true)
+    expect(Array.isArray(state.callRequests)).toBe(true)
+    expect(Array.isArray(state.fleetContracts)).toBe(true)
+    expect(state.fleetContracts.length).toBeGreaterThan(0)
+    const beforeLen = state.audit.length
+    state.log('Audit Test', 'Vérification production', 'PROD-CHECK')
+    const after = useStore.getState()
+    expect(after.audit.length).toBe(beforeLen + 1)
+    expect(after.audit[0].prevHash).toBe(after.audit[1].hash)
+  })
 })

@@ -129,12 +129,14 @@ export default function Landing() {
               Tous les modules de la plateforme Maritalia Digital, classés par ce que chaque métier a à faire : Consignation E-Escale,
               ShipSupply IMPA, Transit ORBUS & ECU Worldwide, QHSE Triple ISO et Bureau du DG.
             </p>
-            <Link className="btn btn-primary" to="/connexion?suite=%2Fescale-pilote">
-              Démonstration Maritalia Escale
-            </Link>
-            {' '}<Link className="btn btn-secondary" to="/connexion?suite=%2Foffres-escale">
-              Offres d’escale et flotte
-            </Link>
+            <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+              <Link className="btn btn-primary" to="/connexion?suite=%2Fescale-pilote">
+                Démonstration Maritalia Escale
+              </Link>
+              <Link className="btn btn-secondary" to="/connexion?suite=%2Foffres-escale">
+                Offres d’escale et flotte
+              </Link>
+            </div>
           </div>
         </div>
 
