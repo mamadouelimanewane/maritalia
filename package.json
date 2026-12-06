@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5195",
+    "dev:demo": "vite --mode demo --port 5195",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --port 5195",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

@@ -6,6 +6,7 @@ import {
   Store, GraduationCap, ArrowRight, Building2, LayoutGrid, Compass
 } from 'lucide-react'
 import { useStore } from '../../store'
+import { APP_CONFIG, BANNER_TEXT } from '../../lib/config'
 import { Parcours } from '../../components/Parcours'
 import { PARCOURS_MARITALIA, PARCOURS_CLIENTS } from '../../data/parcours'
 import { CopilotFlottant } from '../../components/CopilotFlottant'
@@ -100,7 +101,7 @@ export default function Landing() {
     <div className="panorama">
       <div className="bandeau-confidentiel">
         <ShieldCheck size={12} />
-        <span>Démonstrateur confidentiel — proposition digitale pour Maritalia Group SA (Dakar). Données fictives de démonstration.</span>
+        <span>{BANNER_TEXT}</span>
       </div>
 
       <header className="pano-nav">
@@ -131,7 +132,7 @@ export default function Landing() {
             </p>
             <div className="row" style={{ gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
               <Link className="btn btn-primary" to="/connexion?suite=%2Fescale-pilote">
-                Démonstration Maritalia Escale
+                Ouvrir Maritalia Escale
               </Link>
               <Link className="btn btn-secondary" to="/connexion?suite=%2Foffres-escale">
                 Offres d’escale et flotte
@@ -265,7 +266,7 @@ export default function Landing() {
       </main>
 
       <footer className="pano-pied">
-        © 2026 Maritalia Digital — Démonstrateur conçu pour Maritalia Group SA (SN-DKR-1984-B-37 • AGR-1999-099). Données fictives de démonstration.
+        © 2026 Maritalia Digital — {APP_CONFIG.isDemo ? 'Démonstrateur' : 'Plateforme de Production'} • {APP_CONFIG.orgName} ({APP_CONFIG.rccm} • {APP_CONFIG.agrement}).
       </footer>
       <CopilotFlottant />
     </div>

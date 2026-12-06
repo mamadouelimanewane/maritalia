@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import * as S from '../data/seed'
-import { hash, nowIso, uid } from '../lib/format'
+import { hash, nowIso, sha256, uid } from '../lib/format'
 import { appliquerActionEscale, devisPourEscale, type EscaleAction } from '../lib/escalePilote'
 import { updateTransitBlockers, type TransitBlockerAction } from '../lib/transitBlockers'
 import { activeContract, callFromOffer, FLEET_CONTRACTS, validAmount, validService, validVessel,
@@ -45,9 +45,17 @@ interface State extends Collections {
   session: Session | null
   toast: string | null
   version: number
+  dgPinHash: string
   login: (email: string, password: string) => { ok: boolean; error?: string }
   logout: () => void
   setToast: (t: string | null) => void
+  verifyDgPin: (pin: string) => boolean
+  updateDgPin: (currentPin: string, newPin: string) => { ok: boolean; error?: string }
+  createUser: (u: { name: string; email: string; password: string; role: S.Role; org: string; zone?: string }) => { ok: boolean; error?: string }
+  updateUserPassword: (userId: string, newPassword: string) => { ok: boolean; error?: string }
+  toggleUserActive: (userId: string) => void
+  exportBackupJson: () => string
+  importBackupJson: (rawJson: string) => { ok: boolean; error?: string }
   agirEscale: (id: string, action: EscaleAction) => boolean
   agirBlocageTransit: (id: string, action: TransitBlockerAction) => boolean
   agirCommercial: (action: CommercialAction) => boolean
@@ -65,7 +73,7 @@ interface State extends Collections {
   reset: () => void
 }
 
-const SEED_VERSION = 4
+const SEED_VERSION = 5
 
 export const seed = (): Collections => ({
   users: S.USERS,
@@ -97,10 +105,15 @@ export const useStore = create<State>()(
       session: null,
       toast: null,
       version: SEED_VERSION,
+      dgPinHash: S.DEFAULT_DG_PIN_HASH,
 
       login: (email, password) => {
-        const u = get().users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.password === password)
-        if (!u) return { ok: false, error: 'Identifiants invalides. Utilisez un profil de démonstration.' }
+        const pwdHash = sha256(password)
+        const u = get().users.find(
+          (x) => x.email.toLowerCase() === email.trim().toLowerCase() && x.passwordHash === pwdHash
+        )
+        if (!u) return { ok: false, error: 'Identifiants invalides. Vérifiez votre adresse e-mail et votre mot de passe.' }
+        if (u.active === false) return { ok: false, error: 'Ce compte utilisateur est actuellement désactivé. Contactez l’administrateur DSI.' }
         set({ session: { userId: u.id, name: u.name, email: u.email, role: u.role, org: u.org, zone: u.zone } })
         get().log('Auth', 'Connexion portail', u.role)
         return { ok: true }
@@ -108,6 +121,116 @@ export const useStore = create<State>()(
 
       logout: () => set({ session: null }),
       setToast: (toast) => set({ toast }),
+
+      verifyDgPin: (pin) => sha256(pin.trim()) === get().dgPinHash,
+
+      updateDgPin: (currentPin, newPin) => {
+        if (sha256(currentPin.trim()) !== get().dgPinHash) {
+          return { ok: false, error: 'Code PIN actuel incorrect.' }
+        }
+        if (!/^\d{6}$/.test(newPin.trim())) {
+          return { ok: false, error: 'Le nouveau code PIN doit comporter exactement 6 chiffres.' }
+        }
+        set({ dgPinHash: sha256(newPin.trim()) })
+        get().log('Sécurité DG', 'Modification du Code PIN Direction Générale')
+        return { ok: true }
+      },
+
+      createUser: (u) => {
+        const email = u.email.trim().toLowerCase()
+        if (!u.name.trim() || !email || u.password.length < 4) {
+          return { ok: false, error: 'Nom, email et mot de passe (min. 4 caractères) requis.' }
+        }
+        if (get().users.some((x) => x.email.toLowerCase() === email)) {
+          return { ok: false, error: 'Un compte avec cette adresse e-mail existe déjà.' }
+        }
+        const id = uid('USR')
+        const created: S.User = {
+          id,
+          name: u.name.trim(),
+          email,
+          passwordHash: sha256(u.password),
+          role: u.role,
+          org: u.org.trim() || 'Maritalia Group SA',
+          zone: u.zone?.trim() || undefined,
+          active: true
+        }
+        set((s) => ({ users: [...s.users, created] }))
+        get().log('Administration', `Création compte ${email} (${u.role})`, id)
+        return { ok: true }
+      },
+
+      updateUserPassword: (userId, newPassword) => {
+        if (newPassword.length < 4) return { ok: false, error: 'Mot de passe trop court (min. 4 caractères).' }
+        set((s) => ({
+          users: s.users.map((u) => (u.id === userId ? { ...u, passwordHash: sha256(newPassword) } : u))
+        }))
+        get().log('Administration', 'Renouvellement mot de passe utilisateur', userId)
+        return { ok: true }
+      },
+
+      toggleUserActive: (userId) => {
+        const target = get().users.find((u) => u.id === userId)
+        if (!target || target.id === get().session?.userId) return
+        const nextActive = target.active === false
+        set((s) => ({
+          users: s.users.map((u) => (u.id === userId ? { ...u, active: nextActive } : u))
+        }))
+        get().log('Administration', `${nextActive ? 'Activation' : 'Désactivation'} compte ${target.email}`, userId)
+      },
+
+      exportBackupJson: () => {
+        const st = get()
+        const payload = {
+          app: 'Maritalia Digital Production',
+          exportedAt: nowIso(),
+          version: SEED_VERSION,
+          dgPinHash: st.dgPinHash,
+          users: st.users,
+          ports: st.ports,
+          portCalls: st.portCalls,
+          impaCatalog: st.impaCatalog,
+          shipQuotes: st.shipQuotes,
+          transitDossiers: st.transitDossiers,
+          rfqs: st.rfqs,
+          qhseRecords: st.qhseRecords,
+          dgApprovals: st.dgApprovals,
+          parapheur: st.parapheur,
+          aisVessels: st.aisVessels,
+          inboxMessages: st.inboxMessages,
+          suppliers: st.suppliers,
+          formations: st.formations,
+          offshoreCrew: st.offshoreCrew,
+          marpolManifests: st.marpolManifests,
+          audit: st.audit,
+          notifications: st.notifications,
+          callRequests: st.callRequests,
+          fleetContracts: st.fleetContracts
+        }
+        get().log('Administration', 'Export sauvegarde complète JSON')
+        return JSON.stringify(payload, null, 2)
+      },
+
+      importBackupJson: (rawJson) => {
+        try {
+          const data = JSON.parse(rawJson)
+          if (!data || typeof data !== 'object' || !Array.isArray(data.portCalls) || !Array.isArray(data.users)) {
+            return { ok: false, error: 'Fichier de sauvegarde JSON invalide ou incomplet.' }
+          }
+          const base = seed()
+          set({
+            ...base,
+            ...data,
+            dgPinHash: typeof data.dgPinHash === 'string' ? data.dgPinHash : get().dgPinHash,
+            version: SEED_VERSION,
+            toast: 'Sauvegarde restaurée avec succès'
+          })
+          get().log('Administration', 'Restauration sauvegarde JSON', String(data.exportedAt || ''))
+          return { ok: true }
+        } catch {
+          return { ok: false, error: 'Impossible de lire le fichier JSON.' }
+        }
+      },
 
       agirCommercial: (action) => {
         const { session, callRequests, fleetContracts, users, portCalls, log, setToast } = get()
@@ -284,7 +407,7 @@ export const useStore = create<State>()(
 
       reset: () => {
         const sess = get().session
-        set({ ...seed(), session: sess, toast: 'Données de démonstration réinitialisées', version: SEED_VERSION })
+        set({ ...seed(), dgPinHash: S.DEFAULT_DG_PIN_HASH, session: sess, toast: 'Référentiel initial restauré', version: SEED_VERSION })
       }
     }),
     {
@@ -293,11 +416,12 @@ export const useStore = create<State>()(
       migrate: (persisted: any, v) => {
         const base = seed()
         if (v !== SEED_VERSION || !persisted || typeof persisted !== 'object') {
-          return { ...base, session: persisted?.session || null, version: SEED_VERSION }
+          return { ...base, dgPinHash: S.DEFAULT_DG_PIN_HASH, session: persisted?.session || null, version: SEED_VERSION }
         }
         return {
           ...base,
           ...persisted,
+          dgPinHash: typeof persisted.dgPinHash === 'string' ? persisted.dgPinHash : S.DEFAULT_DG_PIN_HASH,
           callRequests: Array.isArray(persisted.callRequests) ? persisted.callRequests : base.callRequests,
           fleetContracts: Array.isArray(persisted.fleetContracts) ? persisted.fleetContracts : base.fleetContracts,
           inboxMessages: Array.isArray(persisted.inboxMessages) ? persisted.inboxMessages : base.inboxMessages,

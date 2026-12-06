@@ -1,4 +1,5 @@
 import { useStore } from '../../store'
+import { APP_CONFIG } from '../../lib/config'
 import { EntreePortail } from '../../components/EntreePortail'
 import type { Role } from '../../data/seed'
 
@@ -15,11 +16,15 @@ export function Connexion() {
     <EntreePortail
       badge="MARITALIA DIGITAL • ACCÈS UNIFIÉ"
       titre={<>Plateforme maritime, portuaire <span>&amp; logistique</span></>}
-      description="Choisissez un profil de démonstration (Direction Générale, Consignation, ShipSupply Môle 10, Transit ORBUS, QHSE ou Client/Armateur) pour explorer tous les modules."
+      description={
+        APP_CONFIG.isDemo
+          ? 'Choisissez un profil de démonstration pour explorer tous les modules.'
+          : 'Connectez-vous avec vos identifiants nominatifs Maritalia Group SA ou votre accès Client / Armateur.'
+      }
       stats={STATS}
       comptes={users}
       defautEmail="dg@maritaliagroup.com"
-      defautMotDePasse="demo"
+      defautMotDePasse={APP_CONFIG.isDemo ? 'demo' : ''}
       destination={(r: Role) => (r === 'client' ? '/client' : '/hub')}
     />
   )
@@ -38,7 +43,7 @@ export function EntreeInterne() {
       rolesAutorises={['dg', 'consignation', 'shipchandling', 'transit', 'qhse', 'admin']}
       messageRefus="Ce compte client doit passer par l'Espace Clients & Armateurs."
       defautEmail="dg@maritaliagroup.com"
-      defautMotDePasse="demo"
+      defautMotDePasse={APP_CONFIG.isDemo ? 'demo' : ''}
       destination={() => '/hub'}
     />
   )
@@ -57,7 +62,7 @@ export function EntreeClients() {
       rolesAutorises={['client']}
       messageRefus="Les équipes internes doivent utiliser l'Espace Maritalia."
       defautEmail="client@pescamed.it"
-      defautMotDePasse="demo"
+      defautMotDePasse={APP_CONFIG.isDemo ? 'demo' : ''}
       destination={() => '/client'}
     />
   )

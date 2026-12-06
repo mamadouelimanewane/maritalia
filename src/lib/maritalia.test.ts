@@ -151,4 +151,32 @@ describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => 
     expect(crew.total).toBeGreaterThanOrEqual(4)
     expect(crew.bloques).toBeGreaterThanOrEqual(1)
   })
+
+  it('sécurise les comptes par empreinte SHA-256, PIN DG et sauvegarde/restauration JSON', () => {
+    const state = useStore.getState()
+    expect(state.verifyDgPin('482913')).toBe(true)
+    expect(state.verifyDgPin('000000')).toBe(false)
+
+    const pinRes = state.updateDgPin('482913', '654321')
+    expect(pinRes.ok).toBe(true)
+    expect(useStore.getState().verifyDgPin('654321')).toBe(true)
+    expect(useStore.getState().updateDgPin('654321', '482913').ok).toBe(true)
+
+    const userRes = state.createUser({
+      name: 'Test Production',
+      email: 'prod-user@maritaliagroup.com',
+      password: 'Secret2026!',
+      role: 'consignation',
+      org: 'Maritalia Dakar'
+    })
+    expect(userRes.ok).toBe(true)
+    const loginBad = useStore.getState().login('prod-user@maritaliagroup.com', 'wrong')
+    expect(loginBad.ok).toBe(false)
+    const loginGood = useStore.getState().login('prod-user@maritaliagroup.com', 'Secret2026!')
+    expect(loginGood.ok).toBe(true)
+
+    const backup = useStore.getState().exportBackupJson()
+    const restore = useStore.getState().importBackupJson(backup)
+    expect(restore.ok).toBe(true)
+  })
 })

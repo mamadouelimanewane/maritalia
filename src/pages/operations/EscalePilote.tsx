@@ -4,6 +4,7 @@ import { Card, Kpi, Page } from '../../components/ui'
 import type { PortCall } from '../../data/seed'
 import { dossierEscale, resumeEscale, type EscaleAction, type EscaleService } from '../../lib/escalePilote'
 import { dateTimeFr, downloadCsv, fcfa, uid } from '../../lib/format'
+import { APP_CONFIG } from '../../lib/config'
 import { useStore } from '../../store'
 import { Claims, InboxTasks, Reconciliation, Schedule } from './EscaleActions'
 import EscaleOptions from './EscaleOptions'
@@ -37,7 +38,7 @@ export default function EscalePilote() {
   return (
     <Page title="Maritalia Escale" subtitle="Devis complémentaires, accord armateur, preuve de livraison et compte final dans un même dossier."
       actions={<Link className="btn btn-secondary" to="/offres-escale">Offres d’escale et flotte</Link>} hero>
-      <p>Scénario de démonstration. Les profils partagent les données dans ce navigateur.</p>
+      <p className="small muted">{APP_CONFIG.isDemo ? 'Scénario de démonstration. Les profils partagent les données dans ce navigateur.' : 'Dossiers d’escale synchronisés entre la Consignation, la Direction Générale et l’Armateur.'}</p>
       {session?.role !== 'client' && (
         <div className="grid grid-3 mb">
           <Kpi label="Comptes finaux à valider" value={open.length} />

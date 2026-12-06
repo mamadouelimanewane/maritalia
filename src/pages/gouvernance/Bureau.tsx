@@ -4,10 +4,10 @@ import { useStore } from '../../store'
 import { Page, Card, Kpi, Modal } from '../../components/ui'
 import { Qr, verifUrl } from '../../components/Qr'
 import { decisionsDuJour, LIBELLES_DECISION, type DecisionProposee } from '../../lib/bureau'
+import { APP_CONFIG } from '../../lib/config'
 import { downloadCsv, fcfa, today, uid, hash } from '../../lib/format'
 
 const DIRECTIONS = ['Direction Consignation', 'Direction ShipSupply (Môle 10)', 'Direction Transit & ORBUS', 'Direction QHSE']
-const CODE_DEMO = '482913'
 const heure = () => new Date().toTimeString().slice(0, 5)
 
 export default function Bureau() {
@@ -54,7 +54,7 @@ export default function Bureau() {
   }
 
   const signer = () => {
-    if (!aSigner || code !== CODE_DEMO) return
+    if (!aSigner || !s.verifyDgPin(code)) return
     aSigner.executer(useStore.getState())
     inscrire({
       ...aSigner,
@@ -144,7 +144,9 @@ export default function Bureau() {
         {/* Parapheur & QR */}
         <Card title="Parapheur du jour (SHA-256 & QR)" sub="Actes signés, reportés ou délégués">
           {signesAujourdhui.length === 0 ? (
-            <div className="small muted">Aucun acte signé aujourd'hui pour le moment. Cliquez sur « Signer » dans le parapheur mobile (code démo : <code>482913</code>).</div>
+            <div className="small muted">
+              Aucun acte signé aujourd'hui pour le moment. Cliquez sur « Signer » dans le parapheur mobile{APP_CONFIG.isDemo ? <> (code démo : <code>482913</code>)</> : ' avec votre code PIN Direction Générale'}.
+            </div>
           ) : (
             <div style={{ display: 'grid', gap: 10 }}>
               {signesAujourdhui.map((p) => (
@@ -182,15 +184,22 @@ export default function Bureau() {
         footer={
           <>
             <button className="btn btn-secondary" onClick={() => { setASigner(null); setCode('') }}>Annuler</button>
-            <button className="btn" disabled={code !== CODE_DEMO} onClick={signer}>Confirmer & Sceller SHA-256</button>
+            <button className="btn" disabled={!s.verifyDgPin(code)} onClick={signer}>Confirmer &amp; Sceller SHA-256</button>
           </>
         }
       >
         <p className="small muted mb">Document : <b>{aSigner?.document.titre}</b></p>
         <div style={{ display: 'grid', gap: 10 }}>
           <div className="field">
-            <label>Code PIN de signature DG (Démo : 482913)</label>
-            <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="482913" />
+            <label>Code PIN de signature DG {APP_CONFIG.isDemo ? '(Démo : 482913)' : '(6 chiffres)'}</label>
+            <input
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="••••••"
+            />
           </div>
           <div className="field">
             <label>Directive / Annotation DG (optionnel)</label>

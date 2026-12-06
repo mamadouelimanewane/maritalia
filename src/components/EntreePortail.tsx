@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ShieldCheck, Globe } from 'lucide-react'
 import { useStore } from '../store'
+import { APP_CONFIG } from '../lib/config'
 import { ROLE_LABELS, type Role, type User } from '../data/seed'
 
 export interface EntreePortailProps {
@@ -36,8 +37,8 @@ export const EntreePortail: React.FC<EntreePortailProps> = ({
   const nav = useNavigate()
   const [sp] = useSearchParams()
   const suite = sp.get('suite')
-  const [email, setEmail] = useState(defautEmail)
-  const [pwd, setPwd] = useState(defautMotDePasse)
+  const [email, setEmail] = useState(APP_CONFIG.isDemo ? defautEmail : '')
+  const [pwd, setPwd] = useState(APP_CONFIG.isDemo ? defautMotDePasse : '')
   const [err, setErr] = useState('')
   const [profils, setProfils] = useState(false)
 
@@ -76,7 +77,7 @@ export const EntreePortail: React.FC<EntreePortailProps> = ({
         </div>
         {lienPublic && (
           <a href="/public" className="pe-lien">
-            <Globe size={15} /> Consulter le portail public & tracking sans compte <ArrowRight size={14} />
+            <Globe size={15} /> Consulter le portail public &amp; tracking sans compte <ArrowRight size={14} />
           </a>
         )}
       </section>
@@ -87,44 +88,68 @@ export const EntreePortail: React.FC<EntreePortailProps> = ({
             <ShieldCheck size={26} />
           </span>
           <h2>Espace sécurisé</h2>
-          <p className="pe-sub">Identifiez-vous pour accéder au portail Maritalia Digital.</p>
+          <p className="pe-sub">Identifiez-vous pour accéder au portail {APP_CONFIG.orgName}.</p>
           <div className="field">
             <label htmlFor="login-email">Adresse e-mail professionnelle</label>
-            <input id="login-email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="login-email"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="prenom.nom@maritaliagroup.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
           <div className="field" style={{ marginTop: 12 }}>
             <label htmlFor="login-pwd">Mot de passe</label>
-            <input id="login-pwd" autoComplete="current-password" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+            <input
+              id="login-pwd"
+              required
+              autoComplete="current-password"
+              type="password"
+              placeholder="••••••••"
+              value={pwd}
+              onChange={(e) => setPwd(e.target.value)}
+            />
           </div>
           {err && <div className="pe-err">{err}</div>}
           <button className="btn pe-cta">
             Accéder au portail <ArrowRight size={15} />
           </button>
-          <button type="button" className="pe-toggle" onClick={() => setProfils((v) => !v)} aria-expanded={profils}>
-            {profils ? 'Masquer les profils de démonstration' : 'Choisir un profil de démonstration'}
-          </button>
-          {profils && (
-            <div className="pe-profils">
-              {comptes.map((u) => (
-                <button
-                  type="button"
-                  key={u.id}
-                  onClick={() => {
-                    setEmail(u.email)
-                    setPwd(u.password)
-                    setErr('')
-                  }}
-                >
-                  <span>
-                    <b>{ROLE_LABELS[u.role]}</b>
-                    <span className="muted">{u.name}</span>
-                  </span>
-                  <span className="mono">{u.email}</span>
-                </button>
-              ))}
-            </div>
+          {APP_CONFIG.isDemo && (
+            <>
+              <button type="button" className="pe-toggle" onClick={() => setProfils((v) => !v)} aria-expanded={profils}>
+                {profils ? 'Masquer les profils de démonstration' : 'Choisir un profil de démonstration'}
+              </button>
+              {profils && (
+                <div className="pe-profils">
+                  {comptes.map((u) => (
+                    <button
+                      type="button"
+                      key={u.id}
+                      onClick={() => {
+                        setEmail(u.email)
+                        setPwd('demo')
+                        setErr('')
+                      }}
+                    >
+                      <span>
+                        <b>{ROLE_LABELS[u.role]}</b>
+                        <span className="muted">{u.name}</span>
+                      </span>
+                      <span className="mono">{u.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
-          <p className="pe-note">Démonstrateur confidentiel — proposition digitale pour Maritalia Group SA. Données fictives de démonstration.</p>
+          <p className="pe-note">
+            {APP_CONFIG.isDemo
+              ? 'Mode démonstration confidentiel — données fictives.'
+              : `Accès réservé — ${APP_CONFIG.orgName} (${APP_CONFIG.rccm} • ${APP_CONFIG.agrement}). Journalisation SHA-256 active.`}
+          </p>
         </form>
       </section>
     </div>

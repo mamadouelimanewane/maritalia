@@ -72,7 +72,7 @@ export default function Public() {
     <div className="panorama">
       <div className="bandeau-confidentiel">
         <Globe size={12} />
-        <span>Portail Public MyMaritalia — Accès libre sans compte (Suivi expéditions, Smart RFQ & Vérification SHA-256).</span>
+        <span>Portail Public MyMaritalia — Accès libre sans compte (Suivi expéditions, Smart RFQ &amp; Vérification SHA-256).</span>
       </div>
       <header className="pano-nav">
         <Link to="/" className="brand">

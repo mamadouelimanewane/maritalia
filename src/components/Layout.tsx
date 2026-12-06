@@ -7,6 +7,7 @@ import {
   Radar, Store, GraduationCap, Inbox, Compass, Landmark, Flame
 } from 'lucide-react'
 import { useStore } from '../store'
+import { APP_CONFIG, BANNER_TEXT } from '../lib/config'
 import { ROLE_LABELS, type Role } from '../data/seed'
 import { DialogHost, confirmer } from '../lib/dialog'
 import { Assistance } from './Assistance'
@@ -281,7 +282,7 @@ export default function Layout() {
       <div className="main">
         <div className="bandeau-confidentiel">
           <Lock size={12} />
-          <span>Démonstrateur confidentiel — proposition digitale pour Maritalia Group SA (Dakar). Données fictives, paiements et signatures simulés.</span>
+          <span>{BANNER_TEXT}</span>
         </div>
         <header className={`topbar ${surAccueil ? 'topbar-accueil' : ''}`}>
           <div className="row">
@@ -300,22 +301,24 @@ export default function Layout() {
           </div>
           <div className="topbar-actions">
             <span className="chip hide-mobile">{session.org}</span>
-            <button
-              className="btn btn-ghost btn-sm"
-              title="Réinitialiser les données de démonstration"
-              onClick={async () => {
-                if (
-                  await confirmer(
-                    'Réinitialiser les données de démonstration',
-                    'Toutes les saisies de cette session seront perdues et le jeu de données initial restauré.',
-                    { ok: 'Réinitialiser', danger: true }
+            {APP_CONFIG.isDemo && (
+              <button
+                className="btn btn-ghost btn-sm"
+                title="Réinitialiser les données de démonstration"
+                onClick={async () => {
+                  if (
+                    await confirmer(
+                      'Réinitialiser les données de démonstration',
+                      'Toutes les saisies de cette session seront perdues et le jeu de données initial restauré.',
+                      { ok: 'Réinitialiser', danger: true }
+                    )
                   )
-                )
-                  reset()
-              }}
-            >
-              <RotateCcw size={16} />
-            </button>
+                    reset()
+                }}
+              >
+                <RotateCcw size={16} />
+              </button>
+            )}
             <div style={{ position: 'relative' }}>
               <button
                 className="btn btn-ghost btn-sm"

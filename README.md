@@ -24,10 +24,20 @@ Plateforme digitale intégrée conçue pour **Maritalia Group SA** (Port Autonom
 * **React 19 + TypeScript + Vite 6 + React Router v7 + Zustand (persistance locale)**
 * **Recharts**, **Leaflet / React-Leaflet**, **QRCode**, **SHA-256 natif** et configuration **`vercel.json`** incluse.
 
+## Déploiement & Mode Production
+
+* Par défaut (`vite build` et Vercel), l'application démarre en **Mode Production** (`VITE_DEMO_MODE=false`, `.env.production`) :
+  * Formulaires d'accès vierges sans sélecteur de profils de démonstration ni mot de passe pré-rempli ;
+  * Mots de passe utilisateurs et Code PIN Direction Générale chiffrés en **SHA-256** dans l'état applicatif ;
+  * Console **Administration, Sécurité & Journal SHA-256** (`/admin/audit`) permettant la création de comptes nominatifs, le changement du Code PIN DG et l'export/restauration complète **JSON** ;
+  * Configuration **Vercel (`vercel.json`)** avec réécritures SPA, `robots.txt` et Content Security Policy stricte.
+
 ```bash
 npm install
 npm run typecheck
 npm run test
 npm run build
-npm run dev
+npm run preview
 ```
+
+> Pour lancer localement avec les profils d'accès rapides activés : `npm run dev:demo`.

@@ -4,6 +4,7 @@ import { Card, Page, Tabs } from '../../components/ui'
 import { SERVICES_ESCALE, type CallRequest, type FleetContract, type ServiceKind } from '../../lib/escaleCommercial'
 import { dossierEscale } from '../../lib/escalePilote'
 import { fcfa } from '../../lib/format'
+import { APP_CONFIG } from '../../lib/config'
 import { useStore } from '../../store'
 
 export const dakarDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', {
@@ -31,7 +32,7 @@ export default function EscaleCommercial() {
   const contracts = fleetContracts.filter((item) => !client || item.clientId === session.userId)
 
   return <Page title="Offres d’escale et contrats-cadres" subtitle="Demandez une escale à Dakar, réunissez les prestations dans une seule offre et créez le dossier après accord de l’armateur." hero>
-    <p>Démonstration locale. Les prix et disponibilités sont confirmés par les équipes sur la base des informations saisies.</p>
+    <p className="small muted">{APP_CONFIG.isDemo ? 'Démonstration locale. Les prix et disponibilités sont confirmés par les équipes sur la base des informations saisies.' : 'Les prix contractuels et disponibilités à Dakar sont validés par les équipes Consignation & Flotte.'}</p>
     <Tabs tabs={[{ id: 'demandes', label: 'Demandes et offres', count: requests.length }, { id: 'flotte', label: 'Flotte et contrats-cadres' }]} active={tab} onChange={setTab} />
     {tab === 'demandes' ? <div className="grid">
       {client && <RequestForm key={preset ? `${preset.contract.id}-${preset.imo}` : 'libre'} preset={preset} clearPreset={() => setPreset(undefined)} />}

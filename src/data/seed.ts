@@ -1,4 +1,4 @@
-import { hash } from '../lib/format'
+import { hash, sha256 } from '../lib/format'
 import type { EscalePilote } from '../lib/escalePilote'
 import type { TransitBlocker } from '../lib/transitBlockers'
 
@@ -18,20 +18,24 @@ export interface User {
   id: string
   name: string
   email: string
-  password: string
+  passwordHash: string
   role: Role
   org: string
   zone?: string
+  active?: boolean
 }
 
+const DEFAULT_PWD_HASH = sha256('demo')
+export const DEFAULT_DG_PIN_HASH = sha256('482913')
+
 export const USERS: User[] = [
-  { id: 'U1', name: 'Direction Générale', email: 'dg@maritaliagroup.com', password: 'demo', role: 'dg', org: 'Maritalia Group SA — Siège Hassan II' },
-  { id: 'U2', name: 'Moustapha Mbodj', email: 'consignation@maritaliagroup.com', password: 'demo', role: 'consignation', org: 'Maritalia — Port de Dakar (Môle 10)', zone: 'Dakar Môle 10' },
-  { id: 'U3', name: 'Abdoulaye Mbodj', email: 'shipsupply@maritaliagroup.com', password: 'demo', role: 'shipchandling', org: 'Maritalia ShipSupply — Môle 10', zone: 'Dakar Môle 10' },
-  { id: 'U4', name: 'Cheikh Diagne', email: 'transit@maritaliagroup.com', password: 'demo', role: 'transit', org: 'Maritalia Transit (AGR-1999-099) & ECU', zone: 'Dakar PAD / AIBD' },
-  { id: 'U5', name: 'Fatou Gueye', email: 'qhse@maritaliagroup.com', password: 'demo', role: 'qhse', org: 'Maritalia — Qualité & Conformité ISO', zone: 'Dakar / Sendou' },
-  { id: 'U6', name: 'Cap. Marco Rossi', email: 'client@pescamed.it', password: 'demo', role: 'client', org: 'Pesca Mediterranea Srl / Armateur' },
-  { id: 'U7', name: 'Ibrahima Fall', email: 'admin@maritaliagroup.com', password: 'demo', role: 'admin', org: 'Maritalia — DSI & Audit' }
+  { id: 'U1', name: 'Direction Générale', email: 'dg@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'dg', org: 'Maritalia Group SA — Siège Hassan II', active: true },
+  { id: 'U2', name: 'Moustapha Mbodj', email: 'consignation@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'consignation', org: 'Maritalia — Port de Dakar (Môle 10)', zone: 'Dakar Môle 10', active: true },
+  { id: 'U3', name: 'Abdoulaye Mbodj', email: 'shipsupply@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'shipchandling', org: 'Maritalia ShipSupply — Môle 10', zone: 'Dakar Môle 10', active: true },
+  { id: 'U4', name: 'Cheikh Diagne', email: 'transit@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'transit', org: 'Maritalia Transit (AGR-1999-099) & ECU', zone: 'Dakar PAD / AIBD', active: true },
+  { id: 'U5', name: 'Fatou Gueye', email: 'qhse@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'qhse', org: 'Maritalia — Qualité & Conformité ISO', zone: 'Dakar / Sendou', active: true },
+  { id: 'U6', name: 'Cap. Marco Rossi', email: 'client@pescamed.it', passwordHash: DEFAULT_PWD_HASH, role: 'client', org: 'Pesca Mediterranea Srl / Armateur', active: true },
+  { id: 'U7', name: 'Ibrahima Fall', email: 'admin@maritaliagroup.com', passwordHash: DEFAULT_PWD_HASH, role: 'admin', org: 'Maritalia — DSI & Audit', active: true }
 ]
 
 export interface PortSite {
