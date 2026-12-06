@@ -11,6 +11,14 @@ import {
   getImpaRecommendations,
   parseMaritimeMessage
 } from './innovations'
+import {
+  computeCnsclAttestation,
+  computeEscrowPackage,
+  evaluateCrewReadiness,
+  evaluateSlaPerformance,
+  processWhatsAppConcierge,
+  runFraudRadar
+} from './gameChangers'
 
 describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => {
   it('calcule des empreintes SHA-256 déterministes et formate en FCFA', () => {
@@ -107,5 +115,40 @@ describe('Maritalia Digital — Moteurs métier & Innovations mondiales', () => 
     const after = useStore.getState()
     expect(after.audit.length).toBe(beforeLen + 1)
     expect(after.audit[0].prevHash).toBe(after.audit[1].hash)
+  })
+
+  it('exécute les 5 Game Changers (Fraud Radar, Escrow, SLA, WhatsApp Concierge, CNSCL/BOSIET)', () => {
+    const state = useStore.getState()
+    const radar = runFraudRadar({
+      portCalls: state.portCalls,
+      shipQuotes: state.shipQuotes,
+      transitDossiers: state.transitDossiers,
+      suppliers: state.suppliers,
+      dgApprovals: state.dgApprovals
+    })
+    expect(radar.alerts.length).toBeGreaterThan(0)
+    expect(radar.scoreIntegrite).toBeLessThanOrEqual(100)
+
+    const pack1 = computeEscrowPackage(state.portCalls[0])
+    const pack2 = computeEscrowPackage(state.portCalls[1])
+    expect(pack1.escrowIban).toContain('SN08-MAR-')
+    expect(pack2.bankableEligible).toBe(true)
+    expect(pack2.factoringAdvance85Fcfa).toBeGreaterThan(0)
+
+    const sla = evaluateSlaPerformance(state.portCalls, state.transitDossiers)
+    expect(sla.totalSurestariesProtectedFcfa).toBeGreaterThan(0)
+
+    const waImpa = processWhatsAppConcierge('Buongiorno 001105 x 50 per MV Mare Nostrum', 'it', state)
+    expect(waImpa.intent).toBe('devis_impa')
+    const waSof = processWhatsAppConcierge('Pilote débarqué 01h50 au quai Môle 10', 'fr', state)
+    expect(waSof.intent).toBe('sof_vocal')
+
+    const cnscl = computeCnsclAttestation(state.suppliers)
+    expect(cnscl.senegalPct).toBeGreaterThan(70)
+    expect(cnscl.eligibleOilAndGas).toBe(true)
+
+    const crew = evaluateCrewReadiness(state.offshoreCrew)
+    expect(crew.total).toBeGreaterThanOrEqual(4)
+    expect(crew.bloques).toBeGreaterThanOrEqual(1)
   })
 })

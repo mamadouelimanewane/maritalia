@@ -31,6 +31,8 @@ interface Collections {
   inboxMessages: S.InboxMessage[]
   suppliers: S.LocalSupplier[]
   formations: S.Formation[]
+  offshoreCrew: S.OffshoreCrewMember[]
+  marpolManifests: S.MarpolManifest[]
   audit: S.AuditEntry[]
   notifications: S.NotificationItem[]
   callRequests: CallRequest[]
@@ -63,7 +65,7 @@ interface State extends Collections {
   reset: () => void
 }
 
-const SEED_VERSION = 3
+const SEED_VERSION = 4
 
 export const seed = (): Collections => ({
   users: S.USERS,
@@ -80,6 +82,8 @@ export const seed = (): Collections => ({
   inboxMessages: S.MARITIME_INBOX,
   suppliers: S.SUPPLIERS,
   formations: S.FORMATIONS,
+  offshoreCrew: S.OFFSHORE_CREW,
+  marpolManifests: S.MARPOL_MANIFESTS,
   audit: [...S.INITIAL_AUDIT].reverse(),
   notifications: S.INITIAL_NOTIFICATIONS,
   callRequests: [],
@@ -297,6 +301,8 @@ export const useStore = create<State>()(
           callRequests: Array.isArray(persisted.callRequests) ? persisted.callRequests : base.callRequests,
           fleetContracts: Array.isArray(persisted.fleetContracts) ? persisted.fleetContracts : base.fleetContracts,
           inboxMessages: Array.isArray(persisted.inboxMessages) ? persisted.inboxMessages : base.inboxMessages,
+          offshoreCrew: Array.isArray(persisted.offshoreCrew) ? persisted.offshoreCrew : base.offshoreCrew,
+          marpolManifests: Array.isArray(persisted.marpolManifests) ? persisted.marpolManifests : base.marpolManifests,
           version: SEED_VERSION
         }
       }

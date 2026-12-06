@@ -2,6 +2,7 @@ import type { useStore } from '../store'
 import type { Role } from '../data/seed'
 import { fcfa } from './format'
 import { auditPortCall, computeCarbonFootprint, computeKyvReport } from './innovations'
+import { computeCnsclAttestation, computeEscrowPackage, runFraudRadar } from './gameChangers'
 
 export interface CopilotReply {
   text: string
@@ -42,6 +43,42 @@ export function repondre(question: string, s: ReturnType<typeof useStore.getStat
     return {
       text: 'Ces informations relèvent du pilotage interne de Maritalia Group SA. Connectez-vous avec un profil interne pour y accéder, ou consultez le suivi d’un BL/LTA ou nos services portuaires.',
       sources: ['Garde-fou Portail Client']
+    }
+  }
+
+  if (q.includes('fraud') || q.includes('escrow') || q.includes('bancab') || q.includes('affactur')) {
+    if (isPublicOrClient) {
+      return {
+        text: 'Le cockpit Fraud Radar & Bancabilité Escrow est réservé à la Direction et au Conseil.',
+        sources: ['Garde-fou Portail Client']
+      }
+    }
+    const radar = runFraudRadar({
+      portCalls: s.portCalls,
+      shipQuotes: s.shipQuotes,
+      transitDossiers: s.transitDossiers,
+      suppliers: s.suppliers,
+      dgApprovals: s.dgApprovals
+    })
+    const bankable = s.portCalls.reduce((a, c) => a + computeEscrowPackage(c).factoringAdvance85Fcfa, 0)
+    return {
+      text:
+        `🏦 **Fraud Radar & Bancabilité Escrow :**\n` +
+        `• Score intégrité : **${radar.scoreIntegrite}/100** (${radar.alerts.length} alerte(s), exposition **${fcfa(radar.totalExposureFcfa)}**)\n` +
+        `• Cash escomptable sous 24h (85 % FDA vérifiés 4-Way) : **${fcfa(bankable)}**.`,
+      sources: ['Cockpit Conseil & Bancabilité', 'Fraud Radar IA']
+    }
+  }
+
+  if (q.includes('cnscl') || q.includes('bosiet') || q.includes('offshore') || q.includes('marpol')) {
+    const cnscl = computeCnsclAttestation(s.suppliers)
+    const aptes = s.offshoreCrew.filter((m) => m.status === 'apte').length
+    return {
+      text:
+        `🛢️ **Conformité Offshore & Contenu Local CNSCL :**\n` +
+        `• Part Contenu Local ISO Sénégal certifiée : **${cnscl.senegalPct} %** (${fcfa(cnscl.localIsoVol, true)})\n` +
+        `• Équipages BOSIET/HUET aptes : **${aptes} / ${s.offshoreCrew.length}** · Manifestes MARPOL : **${s.marpolManifests.length}**.`,
+      sources: ['Passeport Offshore & CNSCL']
     }
   }
 

@@ -273,6 +273,29 @@ export interface Formation {
   certified: number
 }
 
+export interface OffshoreCrewMember {
+  id: string
+  fullName: string
+  nationality: string
+  roleTitle: string
+  vesselOrBase: string
+  bosietExpiry: string
+  medicalExpiry: string
+  padPass: string
+  status: 'apte' | 'expire_bientot' | 'bloque'
+}
+
+export interface MarpolManifest {
+  id: string
+  vesselName: string
+  wasteType: 'Sludge / Huiles usées (Annex I)' | 'Déchets solides (Annex V)' | 'Colis IMDG Classe 3'
+  qtyTonnes: number
+  facility: string
+  date: string
+  status: 'en_attente' | 'certifie'
+  hash: string
+}
+
 export interface AuditEntry {
   id: string
   at: string
@@ -607,6 +630,18 @@ export const FORMATIONS: Formation[] = [
   { id: 'FRM-2', title: 'Nomenclature IMPA / ISSA & Chaîne du Froid Môle 10', domain: 'Shipchandling IMPA', durationHours: 12, enrolled: 22, certified: 19 },
   { id: 'FRM-3', title: 'Sécurité Portuaire & Référentiel Triple ISO (9001/14001/45001)', domain: 'Sécurité Quai ISO 45001', durationHours: 16, enrolled: 45, certified: 41 },
   { id: 'FRM-4', title: 'Consignation Maritime, SOF & Rédaction PDA/FDA', domain: 'Consignation PDA/FDA', durationHours: 18, enrolled: 19, certified: 17 }
+]
+
+export const OFFSHORE_CREW: OffshoreCrewMember[] = [
+  { id: 'CRW-1', fullName: 'Capt. Henrik Olsen', nationality: 'Norvège', roleTitle: 'Offshore Master', vesselOrBase: 'AHTS Teranga Offshore (Sangomar)', bosietExpiry: '2027-09-14', medicalExpiry: '2027-06-30', padPass: 'PASS-SSB-9910', status: 'apte' },
+  { id: 'CRW-2', fullName: 'Mamadou Ndiaye', nationality: 'Sénégal', roleTitle: 'Rigger / Crane Ops', vesselOrBase: 'Base SSB Môle 10', bosietExpiry: '2026-12-11', medicalExpiry: '2027-04-01', padPass: 'PASS-SSB-8841', status: 'expire_bientot' },
+  { id: 'CRW-3', fullName: 'Carlos Mendez', nationality: 'Espagne', roleTitle: 'Chief Engineer', vesselOrBase: 'MV Atlantic Tuna', bosietExpiry: '2026-11-28', medicalExpiry: '2027-02-15', padPass: 'PASS-M10-4420', status: 'bloque' },
+  { id: 'CRW-4', fullName: 'Awa Diop', nationality: 'Sénégal', roleTitle: 'HSE Officer Offshore', vesselOrBase: 'GTA Hub Saint-Louis', bosietExpiry: '2027-11-20', medicalExpiry: '2027-10-10', padPass: 'PASS-STL-1102', status: 'apte' }
+]
+
+export const MARPOL_MANIFESTS: MarpolManifest[] = [
+  { id: 'MRP-2026-01', vesselName: 'AHTS Teranga Offshore', wasteType: 'Sludge / Huiles usées (Annex I)', qtyTonnes: 6.4, facility: 'Centre Agréé Hann / Môle 10', date: '2026-12-02', status: 'certifie', hash: hash('MRP-2026-01') },
+  { id: 'MRP-2026-02', vesselName: 'MV Atlantic Tuna', wasteType: 'Déchets solides (Annex V)', qtyTonnes: 2.1, facility: 'Tri Portuaire PAD', date: '2026-12-03', status: 'en_attente', hash: hash('MRP-2026-02') }
 ]
 
 const h0 = hash('GENESIS-MARITALIA-DIGITAL-2026')

@@ -32,6 +32,7 @@ export const PARCOURS_MARITALIA: Famille[] = [
     palette: ['#0B4F6C', '#1a6f8f', '#0f766e', '#7c3aed', '#e5533d'],
     cartes: [
       { titre: 'Signer mes décisions en 10 min', desc: 'Parapheur mobile DG : PDA/FDA, engagements financiers, relances critiques et empreinte QR.', to: '/pilotage/bureau', icon: <PenLine size={22} />, roles: ['dg', 'admin'], nouveau: true },
+      { titre: 'Fraud Radar & Bancabilité Escrow', desc: 'Détecteur anti-fuites 4 yeux, sous-comptes séquestres par escale, escompte 24h (85 %) et SLA.', to: '/gouvernance-conseil', icon: <Lock size={22} />, roles: ['dg', 'consignation', 'qhse', 'admin'], nouveau: true },
       { titre: 'Interroger Maritalia Copilot', desc: 'Poser une question en langage naturel sur escales, stocks IMPA, ORBUS ou trésorerie.', to: '/copilot', icon: <Bot size={22} /> },
       { titre: 'Tableau de bord exécutif', desc: 'Chiffre d’affaires par pôle, marges, BFR immobilisé en débours et créances clients.', to: '/observatoire', icon: <BarChart3 size={22} />, roles: INT },
       { titre: 'War Room Môle 10 / Rade', desc: 'Poste de commandement temps réel des opérations portuaires et urgences 24/7.', to: '/war-room', icon: <Radio size={22} />, roles: INT },
@@ -57,7 +58,8 @@ export const PARCOURS_MARITALIA: Famille[] = [
       { titre: 'Chiffrer & optimiser la marge IMPA', desc: 'Cotation IMPA/ISSA + recommandations de substitution ISO Procureship et calcul de marge en direct.', to: '/shipsupply', icon: <PackageCheck size={22} />, roles: ['dg', 'shipchandling', 'consignation', 'admin'] },
       { titre: 'Signer e-BDN tactile & Télémétrie', desc: 'Bon de livraison ZeroNorth avec sonde froid, scellé GPS et rapprochement 4-Way Match à bord.', to: '/shipsupply', icon: <PenTool size={22} />, roles: ['dg', 'shipchandling', 'admin'], nouveau: true },
       { titre: 'Surveiller DLC & Bonded Stores', desc: 'Alertes chaîne du froid, dates limites de consommation et stocks sous douane.', to: '/shipsupply', icon: <AlertTriangle size={22} />, roles: ['dg', 'shipchandling', 'qhse', 'admin'] },
-      { titre: 'Qualification fournisseurs locaux', desc: 'Annuaire fournisseurs sénégalais (viandes, lubrifiants, EPI) et score contenu local.', to: '/contenu-local', icon: <Store size={22} />, roles: INT }
+      { titre: 'Qualification fournisseurs locaux', desc: 'Annuaire fournisseurs sénégalais (viandes, lubrifiants, EPI) et score contenu local.', to: '/contenu-local', icon: <Store size={22} />, roles: INT },
+      { titre: 'Passeport Offshore & CNSCL', desc: 'Habilitations BOSIET/HUET équipages, attestation mensuelle CNSCL et bordereaux MARPOL/IMDG.', to: '/offshore-cnscl', icon: <ShieldCheck size={22} />, roles: ['dg', 'consignation', 'shipchandling', 'qhse', 'admin'], nouveau: true }
     ]
   },
   {
@@ -66,6 +68,7 @@ export const PARCOURS_MARITALIA: Famille[] = [
     palette: ['#2563eb', '#0B4F6C', '#16a34a', '#d97706'],
     cartes: [
       { titre: 'Piloter ORBUS, Inbox IA & DCSA eBL', desc: 'Dédouanement GAINDE/ORBUS, injection mails/PDF SEDNA en 1 clic et surrender DCSA eBL sans papier.', to: '/transit', icon: <Ship size={22} />, roles: ['dg', 'transit', 'admin'], nouveau: true },
+      { titre: 'WhatsApp Agentic Concierge', desc: 'Devis IMPA multilingue capitaine (FR/EN/ES/IT), note vocale SOF quai et lien Wave client.', to: '/concierge-whatsapp', icon: <MessageCircle size={22} />, roles: INT, nouveau: true },
       { titre: 'Dégroupage LCL & Avis WhatsApp', desc: 'Envoi automatique des avis d’arrivée ECU Worldwide et prévention surestaries J-2.', to: '/transit/lcl', icon: <MessageCircle size={22} />, roles: ['dg', 'transit', 'admin'], nouveau: true },
       { titre: 'Encaisser par Wave / Orange Money', desc: 'Lien de paiement mobile joint à la facture PME pour libération immédiate du BAD.', to: '/transit/lcl', icon: <Smartphone size={22} />, roles: ['dg', 'transit', 'admin'] },
       { titre: 'Traiter les Smart RFQ entrantes', desc: 'Qualifier les demandes de cotation reçues via le portail public MyMaritalia.', to: '/rfqs', icon: <Inbox size={22} />, roles: INT }

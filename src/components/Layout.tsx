@@ -4,7 +4,7 @@ import {
   ChevronDown, Search as SearchIcon, Bot, Globe, Radio, Calculator,
   LayoutGrid, Map, Anchor, PackageCheck, Ship, MessageCircle, ShieldCheck,
   ScrollText, Menu, Lock, X, LogOut, Bell, RotateCcw, PenLine, BarChart3,
-  Radar, Store, GraduationCap, Inbox, Compass
+  Radar, Store, GraduationCap, Inbox, Compass, Landmark, Flame
 } from 'lucide-react'
 import { useStore } from '../store'
 import { ROLE_LABELS, type Role } from '../data/seed'
@@ -26,6 +26,7 @@ export const NAV: Section[] = [
     items: [
       { to: '/hub', label: 'Tableau de bord', icon: <LayoutGrid size={18} />, end: true },
       { to: '/pilotage/bureau', label: 'Bureau du DG (10 min)', icon: <PenLine size={18} />, roles: DIR },
+      { to: '/gouvernance-conseil', label: 'Fraud Radar & Escrow 24h', icon: <Landmark size={18} />, roles: ['dg', 'consignation', 'qhse', 'admin'] },
       { to: '/copilot', label: 'Maritalia Copilot (IA)', icon: <Bot size={18} /> },
       { to: '/observatoire', label: 'Observatoire & marges', icon: <BarChart3 size={18} />, roles: INTERNE },
       { to: '/war-room', label: 'War Room Môle 10 / Rade', icon: <Radio size={18} />, roles: INTERNE },
@@ -53,6 +54,7 @@ export const NAV: Section[] = [
     title: 'Shipchandling Môle 10',
     items: [
       { to: '/shipsupply', label: 'ShipSupply IMPA & e-BDN', icon: <PackageCheck size={18} />, roles: ['dg', 'shipchandling', 'consignation', 'admin'] },
+      { to: '/offshore-cnscl', label: 'Offshore, BOSIET & CNSCL', icon: <Flame size={18} />, roles: ['dg', 'consignation', 'shipchandling', 'qhse', 'admin'] },
       { to: '/contenu-local', label: 'Fournisseurs locaux', icon: <Store size={18} />, roles: INTERNE }
     ]
   },
@@ -61,6 +63,7 @@ export const NAV: Section[] = [
     items: [
       { to: '/transit', label: 'Dossiers ORBUS & Aérien', icon: <Ship size={18} />, roles: ['dg', 'transit', 'admin'], end: true },
       { to: '/transit/lcl', label: 'Dégroupage LCL & WhatsApp', icon: <MessageCircle size={18} />, roles: ['dg', 'transit', 'admin'] },
+      { to: '/concierge-whatsapp', label: 'Concierge WhatsApp & Audio', icon: <MessageCircle size={18} />, roles: INTERNE },
       { to: '/rfqs', label: 'Smart RFQ entrantes', icon: <Inbox size={18} />, roles: INTERNE }
     ]
   },

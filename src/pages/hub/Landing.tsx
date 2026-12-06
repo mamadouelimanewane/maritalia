@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   Anchor, PackageCheck, Ship, MessageCircle, Map as MapIcon, BarChart3,
   Bot, PenLine, Calculator, Radio, Radar, Globe, ShieldCheck, Lock,
-  Smartphone, Store, GraduationCap, ArrowRight, Building2, LayoutGrid, Compass
+  Store, GraduationCap, ArrowRight, Building2, LayoutGrid, Compass
 } from 'lucide-react'
 import { useStore } from '../../store'
 import { Parcours } from '../../components/Parcours'
@@ -40,11 +40,11 @@ export const INNOVATION: ModItem[] = [
 
 export const INNOVATION2: ModItem[] = [
   { id: 'QH', to: '/qhse', name: 'Portail QHSE Triple ISO', tag: '9001 • 14001 • 45001', desc: 'Registre audits, non-conformités chaîne du froid, habilitations dockers et conformité Offshore Oil & Gas.', icon: <ShieldCheck size={22} />, color: '#0f766e' },
-  { id: 'AN', to: '/admin/audit', name: 'Ancrage SHA-256 & QR', tag: 'Registre incontestable', desc: 'Chaînage cryptographique de chaque décision DG, FDA clôturé et e-BDN signé à bord avec QR vérifiable.', icon: <Lock size={22} />, color: '#0B4F6C' },
-  { id: 'WA', to: '/transit/lcl', name: 'Assistant WhatsApp LCL', tag: 'FR / EN • Zéro friction', desc: 'Notification instantanée des destinataires ECU Worldwide dès ouverture conteneur et relances surestaries.', icon: <MessageCircle size={22} />, color: '#25d366' },
-  { id: 'PM', to: '/transit/lcl', name: 'Encaissement Wave / OM', tag: 'Libération BAD accélérée', desc: 'Paiement mobile intégré aux avis d’arrivée PME pour débloquer les bons à délivrer en quelques minutes.', icon: <Smartphone size={22} />, color: '#2563eb' },
+  { id: 'FR', to: '/gouvernance-conseil', name: 'Fraud Radar & Escrow 24h', tag: 'Game Changer BFR & Conseil', desc: 'Sous-comptes séquestres par escale, escompte bancaire 85 %, détecteur anti-fuites 4 yeux et garanties SLA.', icon: <Lock size={22} />, color: '#be123c' },
+  { id: 'WA', to: '/concierge-whatsapp', name: 'WhatsApp Agentic Concierge', tag: 'FR/EN/ES/IT & Note Vocale Quai', desc: 'Devis IMPA par message capitaine, transcription SOF depuis le quai et lien Wave / BAD instantané.', icon: <MessageCircle size={22} />, color: '#25d366' },
+  { id: 'OG', to: '/offshore-cnscl', name: 'Offshore BOSIET & CNSCL', tag: 'Sangomar • GTA • Ndayane', desc: 'Passeport équipages BOSIET/HUET, attestation Contenu Local CNSCL Sénégal et bordereaux MARPOL/IMDG.', icon: <ShieldCheck size={22} />, color: '#d97706' },
   { id: 'CL', to: '/contenu-local', name: 'Fournisseurs & Contenu Local', tag: 'Écosystème sénégalais', desc: 'Base qualifiée des fournisseurs locaux (vivres, lubrifiants, EPI, transport corridor) conformes ISO.', icon: <Store size={22} />, color: '#20BF9F' },
-  { id: 'AC', to: '/academie', name: 'Académie Portuaire', tag: 'Certification interne', desc: 'Parcours de formation ORBUS INFINITY, nomenclature IMPA/ISSA, sécurité portuaire et consignation.', icon: <GraduationCap size={22} />, color: '#d97706' }
+  { id: 'AC', to: '/academie', name: 'Académie Portuaire', tag: 'Certification interne', desc: 'Parcours de formation ORBUS INFINITY, nomenclature IMPA/ISSA, sécurité portuaire et consignation.', icon: <GraduationCap size={22} />, color: '#0B4F6C' }
 ]
 
 function ModCard({ item, connecte }: { item: ModItem; connecte: boolean }) {

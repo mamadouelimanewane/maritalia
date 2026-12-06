@@ -28,6 +28,9 @@ const RadarAis = lazy(() => import('./pages/innovation/RadarAis'))
 const WarRoom = lazy(() => import('./pages/innovation/WarRoom'))
 const Observatoire = lazy(() => import('./pages/innovation/Observatoire'))
 const Simulateur = lazy(() => import('./pages/innovation/Simulateur'))
+const ConseilBancabilite = lazy(() => import('./pages/gouvernance/ConseilBancabilite'))
+const OffshoreCnscl = lazy(() => import('./pages/operations/OffshoreCnscl'))
+const WhatsappConcierge = lazy(() => import('./pages/innovation/WhatsappConcierge'))
 const CartePorts = lazy(() => import('./pages/operations/ExtraPages').then((m) => ({ default: m.CartePorts })))
 const ContenuLocal = lazy(() => import('./pages/operations/ExtraPages').then((m) => ({ default: m.ContenuLocal })))
 const Academie = lazy(() => import('./pages/operations/ExtraPages').then((m) => ({ default: m.Academie })))
@@ -85,13 +88,16 @@ export default function App() {
             <Route path="/transit/lcl" element={R(['dg', 'transit', 'admin'], <Transit initialTab="dossiers" />)} />
             <Route path="/rfqs" element={R(INT, <Transit initialTab="rfqs" />)} />
             <Route path="/qhse" element={R(['dg', 'qhse', 'shipchandling', 'admin'], <Qhse />)} />
+            <Route path="/gouvernance-conseil" element={R(['dg', 'consignation', 'qhse', 'admin'], <ConseilBancabilite />)} />
             <Route path="/admin/audit" element={R(['dg', 'qhse', 'admin'], <Audit />)} />
             <Route path="/radar-ais" element={R(['dg', 'consignation', 'shipchandling', 'admin'], <RadarAis />)} />
             <Route path="/war-room" element={R(INT, <WarRoom />)} />
             <Route path="/observatoire" element={R(INT, <Observatoire />)} />
             <Route path="/simulateur" element={<Simulateur />} />
+            <Route path="/concierge-whatsapp" element={R(INT, <WhatsappConcierge />)} />
             <Route path="/carte-ports" element={R(INT, <CartePorts />)} />
             <Route path="/contenu-local" element={R(INT, <ContenuLocal />)} />
+            <Route path="/offshore-cnscl" element={R(['dg', 'consignation', 'shipchandling', 'qhse', 'admin'], <OffshoreCnscl />)} />
             <Route path="/academie" element={<Academie />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

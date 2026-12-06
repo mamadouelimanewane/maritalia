@@ -93,7 +93,13 @@ const BADGE_MAP: Record<string, string> = {
   injecte: 'green',
   ecart_favorable: 'green',
   a_negocier: 'amber',
-  non_justifie: 'red'
+  non_justifie: 'red',
+  critique: 'red',
+  eleve: 'amber',
+  modere: 'ocean',
+  apte: 'green',
+  expire_bientot: 'amber',
+  certifie: 'green'
 }
 
 const LABELS: Record<string, string> = {
@@ -122,7 +128,13 @@ const LABELS: Record<string, string> = {
   injecte: 'Injecté ERP',
   ecart_favorable: 'Écart favorable',
   a_negocier: 'À négocier',
-  non_justifie: 'Pièce manquante'
+  non_justifie: 'Pièce manquante',
+  critique: 'Critique',
+  eleve: 'Risque élevé',
+  modere: 'À surveiller',
+  apte: 'Apte Offshore',
+  expire_bientot: 'Expire ≤ 7j',
+  certifie: 'Certifié MARPOL'
 }
 
 export const label = (s: string) => LABELS[s] || s

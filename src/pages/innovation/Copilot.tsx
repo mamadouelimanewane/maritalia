@@ -6,12 +6,12 @@ import { Md } from '../../components/Markdown'
 import { repondre } from '../../lib/copilot'
 
 const SUGGESTIONS = [
+  'Synthèse Fraud Radar & cash escomptable Escrow ?',
+  'Score Contenu Local CNSCL & équipages BOSIET ?',
   'Situation et Audit IA HarborLab des escales ?',
   'Screening KYV & navires bloqués sanctions USD ?',
   'Inbox SEDNA & connaissements DCSA eBL ?',
-  'Empreinte Carbone Scope 3 des dossiers ?',
-  'Quels stocks IMPA sont en alerte au Môle 10 ?',
-  'Combien de décisions attendent au Bureau DG ?'
+  'Empreinte Carbone Scope 3 des dossiers ?'
 ]
 
 export default function Copilot() {
